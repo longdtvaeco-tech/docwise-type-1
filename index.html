@@ -450,6 +450,7 @@ window.home=function(){
   });
   h+='<section class="card" style="margin-top:28px"><p class="small" style="margin:0">Bank nạp được <b>'+QS.length+" câu</b> từ file Docwise Type 1 (5 phần Type 1_1–1_5, đã áp dụng trang Summary of Changes)."
     +(DATA.droppedCount?" Có "+DATA.droppedCount+" câu trong PDF in thiếu nhãn A/B/C nên không nạp được.":"")
+    +"<br>Số câu từng phần: "+SECTIONS.map(([sec,code])=>code+": "+QS.filter(q=>q.section===sec).length).join(" · ")+" = "+QS.length+" câu. So với bản 2.014 câu trước, 7 câu bổ sung đều thuộc Type 1_4 (295 → 302); bốn phần còn lại giữ nguyên, không câu nào chuyển phần."
     +" Đáp án đúng lấy theo phần tô vàng trong PDF gốc (2.018/2.021 câu có tô vàng; gồm dấu X ở câu TRUE/FALSE/NOT GIVEN), đã đối chiếu trang Summary of Changes. Tiến độ học lưu ngay trên trình duyệt này.</p></section>";
   app.innerHTML=h; window.scrollTo(0,0);
 };
