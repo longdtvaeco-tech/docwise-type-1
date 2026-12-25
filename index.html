@@ -215,7 +215,7 @@ window.home=function(){
   });
   h+='<section class="card" style="margin-top:28px"><p class="small" style="margin:0">Bank nạp được <b>'+QS.length+" câu</b> từ file Docwise Type 1 (5 phần Type 1_1–1_5, đã áp dụng trang Summary of Changes)."
     +(DATA.droppedCount?" Có "+DATA.droppedCount+" câu trong PDF in thiếu nhãn A/B/C nên không nạp được.":"")
-    +" PDF không in đáp án, trừ các câu TRUE/FALSE/NOT GIVEN có dấu X in sẵn. Các câu còn lại đáp án do Muse suy ra từ bank, kèm dịch nghĩa, key và mẹo nhớ ngắn gọn chuẩn thuật ngữ bảo dưỡng máy bay; câu mơ hồ được đánh dấu “cần kiểm tra lại”. Tiến độ học lưu ngay trên trình duyệt này.</p></section>";
+    +" Tiến độ học lưu ngay trên trình duyệt này.</p></section>";
   app.innerHTML=h; window.scrollTo(0,0);
 };
 window.wrongList=function(sec){
