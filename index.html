@@ -24,6 +24,30 @@
 .explcol{grid-column:auto;position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:thin}
 }
 @media (min-width:1280px){.practice-layout{grid-template-columns:auto minmax(0,1fr) 400px}}
+@media (max-width:899px){
+.practice-layout{grid-template-columns:auto minmax(0,1fr) 136px;gap:6px}
+.explcol{grid-column:auto}
+.explcol .expl{font-size:12.5px;padding:10px;line-height:1.45}
+.explcol .expl h3{font-size:12.5px;margin:10px 0 2px}
+.expl-placeholder{font-size:12.5px;padding:10px}
+.practice-layout .picker{width:88px;flex-basis:88px}
+.practice-layout .picker-head{padding:7px 5px}
+.practice-layout .picker-head .small{font-size:10px}
+.practice-layout .picker .body{padding:6px 4px}
+.practice-layout .picker .jump{gap:4px}
+.practice-layout .picker .jump input{font-size:11px;padding:6px 3px}
+.practice-layout .picker .jump button{font-size:11px;padding:6px 3px;min-height:30px}
+.practice-layout .legend{display:none}
+.practice-layout .pickgrid{gap:3px}
+.practice-layout .pickgrid button{height:28px;font-size:10px;border-radius:6px}
+.practice-layout .stem{font-size:15px;margin-top:10px}
+.practice-layout .opt{padding:10px;gap:8px;font-size:14px;line-height:1.4}
+.practice-layout .badge{font-size:12px;padding:3px 8px}
+}
+@media (max-width:420px){
+.practice-layout{grid-template-columns:auto minmax(0,1fr) 124px;gap:5px}
+.practice-layout .picker{width:80px;flex-basis:80px}
+}
 button{font:inherit;cursor:pointer;min-height:36px}
 .hero{margin-top:16px;background:var(--accent);color:var(--on-accent);border-radius:var(--radius);padding:20px}
 .hero h1{margin:0;font-size:22px}.hero p{margin:6px 0 0;opacity:.92}
