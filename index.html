@@ -149,7 +149,7 @@ function correctSentence(q,ex){
   if(q.options[0]==="TRUE")return q.stem;
   return q.stem+" "+c;
 }
-function sourceNote(s){return s==="printed"?"Đáp án theo dấu X in sẵn trong bank.":s==="summary"?"Đáp án theo trang Summary of Changes của bank.":"Đáp án do Muse suy ra từ bank (PDF không in đáp án)."}
+function sourceNote(s){return s==="printed"?"Đáp án theo dấu X in sẵn trong bank.":s==="summary"?"Đáp án theo trang Summary of Changes của bank.":""}
 function explHtml(q,chosen){
   const ex=EX[q.id]; if(!ex)return '<section class="expl"><p>Câu này chưa có giải thích.</p></section>';
   const ok=chosen===ex.correct;
@@ -166,7 +166,7 @@ function explHtml(q,chosen){
     +(ex.keyText?"<h3>Key cần nhớ</h3><p><mark>"+esc(ex.keyText)+"</mark>"+(ex.whyCorrect?" — "+esc(ex.whyCorrect):"")+"</p>":(ex.whyCorrect?"<h3>Vì sao đúng</h3><p>"+esc(ex.whyCorrect)+"</p>":""))
     +(ex.memoryTip?"<h3>Mẹo ghi nhớ</h3><p>"+esc(ex.memoryTip)+"</p>":"")
     +"<h3>Vì sao không chọn phương án kia</h3><ul>"+wrong+"</ul>"
-    +'<p class="small">'+sourceNote(ex.source)+"</p></section>";
+    +(sourceNote(ex.source)?'<p class="small">'+sourceNote(ex.source)+"</p>":"")+"</section>";
 }
 window.speakCorrect=function(id){const q=BY[id];speak(correctSentence(q,EX[id]))};
 window.speakQ=function(id){const q=BY[id];speak(q.stem+" A. "+q.options[0]+". B. "+q.options[1]+". C. "+q.options[2])};
