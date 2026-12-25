@@ -65,6 +65,7 @@ h2{margin:28px 0 12px;font-size:18px}
 .passage{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-top:12px}
 .passage summary{padding:12px 16px;font-weight:700;cursor:pointer}
 .passage div{border-top:1px solid var(--border);padding:12px 16px;max-height:42vh;overflow:auto;white-space:pre-wrap;line-height:1.6}
+.qref{font-weight:800;color:var(--amber)}
 .stem{font-size:18px;line-height:1.55;font-weight:600;margin:16px 0 0}
 .opt{display:flex;gap:12px;width:100%;text-align:left;background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-top:10px;color:var(--text);line-height:1.5}
 .opt.sel{border-color:var(--accent);background:var(--alt)}
@@ -211,6 +212,9 @@ function passageEligible(q){const n=passageSize(q);return n>=5&&n<=10}
 function passageLabel(q){return (q&&PASSAGE_LABEL[q.id])||""}
 function displayLabel(q){return (q&&PASSAGE_DISPLAY[q.id])||(q?q.label:"")}
 function passCellClass(label){return label?" passcell"+(label.length>=5?" passcell-long":""):""}
+function refOf(q){return passageLabel(q)||String(NUM[q.id]||"")}
+function refPrefix(q){const r=refOf(q);return r+(r.includes(".")?" ":". ")}
+function refText(q){return "Type 1_"+q.section+" · Ref "+refOf(q)}
 let state={};
 try{state=JSON.parse(localStorage.getItem("docwise-type1-v1")||"{}")}catch(e){state={}}
 function save(){try{localStorage.setItem("docwise-type1-v1",JSON.stringify(state))}catch(e){}}
@@ -278,7 +282,7 @@ function questionHtml(q,chosen,showExpl){
     +(passageEligible(q)?' <span class="badge passage-ok">★ Đoạn văn '+passageSize(q)+' câu · đủ điều kiện vào bài thi (5–10 câu)</span>':(q.passage?' <span class="badge warn" style="font-size:12px;padding:2px 9px">Đoạn văn '+passageSize(q)+' câu · ngoài cấu trúc thi 5–10 câu</span>':""))
     +' <button class="pill" style="float:right" onclick="speakQ(\''+q.id+'\')">Nghe câu hỏi</button></div>';
   if(q.passage)h+='<details class="passage" open><summary>Đoạn văn</summary><div>'+hl(q.passage,showExpl&&ex?ex.keyText:"")+"</div></details>";
-  h+='<p class="stem">'+hl(q.stem,showExpl&&ex?ex.keyText:"")+"</p>";
+  h+='<p class="stem"><span class="qref">'+esc(refPrefix(q))+"</span>"+hl(q.stem,showExpl&&ex?ex.keyText:"")+"</p>";
   if(q.group)h+='<p class="small">'+esc(q.group)+"</p>";
   L.forEach((l,i)=>{
     let cls="opt";
@@ -325,13 +329,13 @@ window.home=function(){
 };
 function wrongDetailHtml(q){
   const ex=EX[q.id], chosen=st(q.id).chosen;
-  return '<span class="mono small"><b>Type 1_'+q.section+" · Câu "+NUM[q.id]+"</b> · "+esc(displayLabel(q))+"</span>"
-    +'<span class="stemsum">'+esc(q.stem)+"</span>"
+  return '<span class="mono small"><b>'+esc(refText(q))+"</b> · "+esc(displayLabel(q))+"</span>"
+    +'<span class="stemsum"><span class="qref">'+esc(refPrefix(q))+"</span>"+esc(q.stem)+"</span>"
     +'<span class="small" style="display:block;margin-top:6px">Đã chọn sai: '
     +(chosen?'<span class="chosenwrong">'+chosen+". "+esc(q.options[L.indexOf(chosen)])+"</span>"
             :"<i>chưa ghi lại (làm trước bản cập nhật này)</i>")
     +(ex?' · Đáp án đúng: <span class="correctans">'+ex.correct+". "+esc(q.options[L.indexOf(ex.correct)])+"</span>":"")
-    +'</span><button class="primary" id="redoOne" data-id="'+q.id+'" style="margin-top:12px">Làm lại câu '+NUM[q.id]+"</button>";
+    +'</span><button class="primary" id="redoOne" data-id="'+q.id+'" style="margin-top:12px">Làm lại '+esc(refText(q))+"</button>";
 }
 window.wrongList=function(sec,selectedId){
   sec=sec||0;
@@ -340,7 +344,7 @@ window.wrongList=function(sec,selectedId){
   const pool=sec?all.filter(q=>q.section===sec):all;
   let selected=pool.find(q=>q.id===selectedId)||pool[0]||null;
   let h=topBar("Câu sai");
-  h+='<p class="small" style="line-height:1.6">Bảng ô số các câu đang sai, số trong ô là số câu gốc trong từng phần. Bấm một ô để làm lại ngay câu đó, hoặc làm lại lần lượt như một lượt học bổ sung. Di chuột hoặc chạm giữ vào ô để xem chi tiết ở dưới bảng. Trả lời đúng thì ô rời khỏi bảng, sai tiếp thì vẫn ở lại đây.</p>';
+  h+='<p class="small" style="line-height:1.6">Bảng ô số các câu đang sai, số trong ô là số ref đứng đầu câu hỏi (đoạn văn: số đoạn.số câu, ví dụ 4.2). Bấm một ô để làm lại ngay câu đó, hoặc làm lại lần lượt như một lượt học bổ sung. Di chuột hoặc chạm giữ vào ô để xem chi tiết ở dưới bảng. Trả lời đúng thì ô rời khỏi bảng, sai tiếp thì vẫn ở lại đây.</p>';
   h+='<div class="filters" role="group" aria-label="Lọc câu sai theo phần">'
     +'<button class="chip'+(sec===0?" on":"")+'" data-sec="0">Tất cả ('+all.length+')</button>'
     +SECTIONS.map(([n,code])=>'<button class="chip'+(sec===n?" on":"")+'" data-sec="'+n+'">'+code+' ('+all.filter(q=>q.section===n).length+')</button>').join("")
@@ -360,12 +364,12 @@ window.wrongList=function(sec,selectedId){
         +'<div class="wronggrid" role="group" aria-label="Lưới ô số câu sai '+code+', bấm ô để làm lại câu đó">'
         +inSec.map(q=>{
           const ex=EX[q.id], chosen=st(q.id).chosen;
-          const tip="Câu "+NUM[q.id]+" · "+q.stem
+          const tip=refPrefix(q)+q.stem
             +(chosen?" · Đã chọn sai: "+chosen+". "+q.options[L.indexOf(chosen)]:"")
             +(ex?" · Đáp án đúng: "+ex.correct+". "+q.options[L.indexOf(ex.correct)]:"");
           return '<button type="button" class="wrongcell'+passCellClass(passageLabel(q))+(selected&&q.id===selected.id?" sel":"")+'" data-id="'+q.id+'"'
             +' title="'+esc(tip)+'"'
-            +' aria-label="Làm lại câu '+NUM[q.id]+" phần "+code
+            +' aria-label="Làm lại '+refText(q)
             +(chosen?", đã chọn sai đáp án "+chosen:"")
             +(ex?", đáp án đúng "+ex.correct:"")
             +(st(q.id).flag?", câu khó":"")+'">'
@@ -431,7 +435,7 @@ function pickerHtml(){
     +'<button type="button" class="picker-head" id="pickerToggle" aria-expanded="'+pickerOpen+'" aria-label="'+(pickerOpen?"Thu gọn bảng chọn câu":"Mở bảng chọn câu")+'">'
     +'<span class="only-open"><b>Bảng chọn câu</b><span class="small" style="display:block">Tổng '+P.ids.length+" câu · đã làm "+done+(wrong?" · đang sai "+wrong:"")+"</span></span>"
     +'<span class="only-closed vtitle">Bảng chọn câu</span></button>'
-    +'<div class="body"><div class="jump"><input type="text" id="jumpNum" inputmode="decimal" placeholder="Số câu / 1.10" aria-label="Nhảy tới số câu, đoạn văn nhập kiểu 1.10">'
+    +'<div class="body"><div class="jump"><input type="text" id="jumpNum" inputmode="decimal" placeholder="Ref: 300 / 4.2" aria-label="Nhảy tới số ref câu hỏi, ví dụ 300 hoặc 4.2">'
     +'<button class="primary" id="jumpBtn">Đi tới câu</button></div><p class="small" id="jumpErr" role="alert" style="margin:4px 0 0"></p>'
     +'<ul class="legend"><li><i style="background:var(--accent)"></i>Đang làm</li>'
     +'<li><i style="background:var(--good-bg);border-color:var(--good)"></i>Đã đúng</li>'
@@ -442,11 +446,11 @@ function pickerHtml(){
     const s=st(id);
     const cls=i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"";
     const status=s.last==="correct"?"đã đúng":s.last==="wrong"?"đang sai":"chưa làm";
-    const pl=passageLabel(BY[id]);
-    return '<button type="button" data-i="'+i+'" class="'+cls+passCellClass(pl)+'" aria-label="Tới câu '+(pl||(i+1))+", "+status+(s.flag?", câu khó":"")+(i===P.i?", đang làm":"")+'"'
-      +(i===P.i?' aria-current="true"':"")+">"+(pl||(i+1))+(s.flag?'<span class="fdot"></span>':"")+"</button>";
+    const rf=refOf(BY[id]);
+    return '<button type="button" data-i="'+i+'" class="'+cls+passCellClass(rf)+'" aria-label="Tới '+refText(BY[id])+", "+status+(s.flag?", câu khó":"")+(i===P.i?", đang làm":"")+'"'
+      +(i===P.i?' aria-current="true"':"")+">"+rf+(s.flag?'<span class="fdot"></span>':"")+"</button>";
   }).join("");
-  h+='</div></div><p class="small note">Bấm vào ô số để nhảy thẳng tới câu đó.</p></div></aside>';
+  h+='</div></div><p class="small note">Ô số là số ref đứng đầu câu hỏi. Bấm vào ô để nhảy thẳng tới câu đó.</p></div></aside>';
   return h;
 }
 function paintPicker(){
@@ -454,9 +458,9 @@ function paintPicker(){
   if(!grid)return;
   grid.querySelectorAll("button").forEach(btn=>{
     const i=Number(btn.dataset.i), s=st(P.ids[i]);
-    const pl=passageLabel(BY[P.ids[i]]);
-    btn.className=(i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"")+passCellClass(pl);
-    btn.innerHTML=(pl||(i+1))+(s.flag?'<span class="fdot"></span>':"");
+    const rf=refOf(BY[P.ids[i]]);
+    btn.className=(i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"")+passCellClass(rf);
+    btn.innerHTML=rf+(s.flag?'<span class="fdot"></span>':"");
   });
 }
 function practice(){
@@ -507,17 +511,18 @@ function practice(){
   app.querySelectorAll("#pickGrid button").forEach(btn=>btn.onclick=()=>{P.i=Number(btn.dataset.i);practice()});
   const jump=()=>{
     const raw=document.getElementById("jumpNum").value.trim();
-    if(/^\d+\.\d+$/.test(raw)){
-      const idx=P.ids.findIndex(id=>passageLabel(BY[id])===raw);
-      if(idx<0){document.getElementById("jumpErr").textContent="Không có câu đoạn văn "+raw+" trong phần này. Nhập kiểu 1.1 đến 1.10.";return}
-      P.i=idx;practice();return;
-    }
-    const n=Number(raw);
-    if(!Number.isInteger(n)||n<1||n>P.ids.length){
-      document.getElementById("jumpErr").textContent="Nhập số câu từ 1 đến "+P.ids.length+", hoặc câu đoạn văn kiểu 1.10.";
+    let sec=P.sec||0, ref=raw;
+    const m=raw.match(/^(?:type\s*)?1[_-]([1-5])\s*[:·-]?\s*(.+)$/i)||raw.match(/^([1-5])\s*:\s*(.+)$/);
+    if(m){sec=Number(m[1]);ref=m[2].trim()}
+    ref=ref.replace(/\.$/,"");
+    const matches=P.ids.map((id,i)=>({id,i,q:BY[id]})).filter(x=>refOf(x.q)===ref&&(!sec||x.q.section===sec));
+    const curSec=BY[P.ids[P.i]].section;
+    const target=matches.find(x=>x.q.section===curSec)||matches[0];
+    if(!target){
+      document.getElementById("jumpErr").textContent="Không có Ref "+raw+" trong danh sách này. Nhập Ref như 300 hoặc 4.2; học tất cả thì nhập kèm phần, ví dụ 1_2:300 hoặc 1_4:4.2.";
       return;
     }
-    P.i=n-1;practice();
+    P.i=target.i;practice();
   };
   document.getElementById("jumpBtn").onclick=jump;
   document.getElementById("jumpNum").onkeydown=e=>{if(e.key==="Enter")jump()};
@@ -533,7 +538,7 @@ window.searchView=function(){
     if(!needle){box.innerHTML='<p class="small">Nhập từ khóa trước nhé.</p>';return}
     const matches=QS.filter(q=>q.stem.toLowerCase().includes(needle)||q.options.some(o=>o.toLowerCase().includes(needle))||(q.passage||"").toLowerCase().includes(needle));
     box.innerHTML='<p class="small">Tìm thấy '+matches.length+" câu"+(matches.length>60?", hiện 60 câu đầu":"")+".</p>"
-      +matches.slice(0,60).map((q,i)=>'<button class="result" data-i="'+i+'"><span class="mono small">Type 1_'+q.section+" · "+esc(displayLabel(q))+'</span><br>'+esc(q.stem)+"</button>").join("");
+      +matches.slice(0,60).map((q,i)=>'<button class="result" data-i="'+i+'"><span class="mono small"><b>'+esc(refText(q))+"</b> · "+esc(displayLabel(q))+'</span><br><span class="qref">'+esc(refPrefix(q))+"</span>"+esc(q.stem)+"</button>").join("");
     box.querySelectorAll(".result").forEach(btn=>btn.onclick=()=>{
       P={title:"Kết quả tìm kiếm",ids:matches.slice(0,60).map(q=>q.id),i:Number(btn.dataset.i)};
       practice();
@@ -585,7 +590,7 @@ function mockRun(){
     +'<span class="small">Đã làm '+answered+"/"+M.ids.length+"</span></div>";
   h+='<div class="layout"><nav class="qnav" aria-label="Danh sách câu trong bài thi"><b class="qnav-title">Bảng chọn câu</b>'
     +'<span class="small" style="display:block">Tổng '+M.ids.length+" câu · đã làm "+answered+"</span>"
-    +'<div class="qgrid">'+M.ids.map((id,i)=>{const pl=M.passageCell&&M.passageCell[id];return '<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+passCellClass(pl)+'" aria-label="Tới câu '+(pl||(i+1))+(M.answers[id]?", đã trả lời":", chưa trả lời")+'">'+(pl||(i+1))+"</button>"}).join("")+"</div></nav>"
+    +'<div class="qgrid">'+M.ids.map((id,i)=>{const rf=refOf(BY[id]);return '<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+passCellClass(rf)+'" aria-label="Tới câu '+(i+1)+" trong đề, "+refText(BY[id])+(M.answers[id]?", đã trả lời":", chưa trả lời")+'">'+rf+"</button>"}).join("")+"</div></nav>"
     +'<div class="maincol">';
   h+='<p class="mono small" style="margin-top:0">Câu '+(M.i+1)+"/"+M.ids.length
     +(M.passageOf&&M.passageOf[q.id]?' · <span class="badge passage-ok">★ '+M.passageOf[q.id]+"</span>":"")+"</p>";
