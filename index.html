@@ -50,14 +50,20 @@ input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:
 </head>
 <body>
 <div class="wrap" id="app"></div>
-<script src="q1.js"></script>
-<script src="q2.js"></script>
-<script src="q3.js"></script>
-<script src="e1.js"></script>
-<script src="e2.js"></script>
-<script src="e3.js"></script>
+<script src="d01.js"></script>
+<script src="d02.js"></script>
+<script src="d03.js"></script>
+<script src="d04.js"></script>
+<script src="d05.js"></script>
+<script src="d06.js"></script>
+<script src="d07.js"></script>
 <script>
-const DATA={questions:window.__Q,explanations:window.__E,droppedCount:1};
+(async()=>{try{
+const bin=atob(window.__D);const bytes=new Uint8Array(bin.length);
+for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+const DATA=JSON.parse(await new Response(stream).text());
+(function(DATA){
 const QS = DATA.questions, EX = DATA.explanations;
 const BY = {}; QS.forEach(q=>BY[q.id]=q);
 const SECTIONS=[[1,"Type 1_1","Ngữ pháp chung"],[2,"Type 1_2","Từ vựng – Thuật ngữ"],[3,"Type 1_3","Đoạn văn Kỹ thuật"],[4,"Type 1_4","Đoạn văn Luật và Quy trình"],[5,"Type 1_5","Writing"]];
@@ -275,6 +281,9 @@ function mockRun(){
   };
 }
 home();
+
+})(DATA);
+}catch(e){document.body.innerHTML='<p style="padding:24px;font-family:sans-serif">Không tải được dữ liệu câu hỏi. Hãy tải lại trang.</p>';}})();
 </script>
 </body>
 </html>
