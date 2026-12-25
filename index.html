@@ -9,10 +9,21 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0b1622;--surface:#132435;--alt:#1b3049;--text:#e8f0f7;--dim:#9db2c4;--border:#27405a;--accent:#f59e0b;--on-accent:#1a1206;--amber:#fbbf24;--amber-bg:#3a2c07;--good:#4ade80;--good-bg:#0d2b18;--bad:#f87171;--bad-bg:#3a1212}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .wrap{max-width:672px;margin:0 auto;padding:0 16px 40px}
-.wrap.wide{max-width:1280px}
-@media (max-width:639px){.wrap.wide{padding:0 10px 32px}}
+.wrap.wide{max-width:none;padding:0 12px 40px 6px}
+@media (max-width:639px){.wrap.wide{padding:0 8px 32px 4px}}
 .layout{display:flex;gap:10px;align-items:flex-start;margin-top:14px}
 .maincol{flex:1;min-width:0}
+.practice-layout{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.practice-layout .maincol{min-width:0}
+.explcol{grid-column:2;min-width:0}
+.explcol .expl{margin-top:0;font-size:14px;line-height:1.5;padding:14px}
+.explcol .expl h3{font-size:14px;margin:12px 0 3px}
+.expl-placeholder{border:1px dashed var(--border);border-radius:var(--radius);padding:14px;color:var(--dim);font-size:14px;line-height:1.5;background:var(--surface)}
+@media (min-width:900px){
+.practice-layout{grid-template-columns:auto minmax(0,1fr) 340px;gap:12px}
+.explcol{grid-column:auto;position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:thin}
+}
+@media (min-width:1280px){.practice-layout{grid-template-columns:auto minmax(0,1fr) 400px}}
 button{font:inherit;cursor:pointer;min-height:36px}
 .hero{margin-top:16px;background:var(--accent);color:var(--on-accent);border-radius:var(--radius);padding:20px}
 .hero h1{margin:0;font-size:22px}.hero p{margin:6px 0 0;opacity:.92}
@@ -46,59 +57,59 @@ mark{background:var(--amber-bg);color:inherit;border-bottom:2px solid var(--ambe
 input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:12px 16px;font:inherit}
 .result{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-top:8px;color:var(--text)}
 .small{color:var(--dim);font-size:14px}
-.qnav{position:sticky;top:12px;width:156px;flex:0 0 156px;scrollbar-width:thin;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 6px}
+.qnav{position:sticky;top:12px;width:124px;flex:0 0 124px;scrollbar-width:thin;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 6px}
 .qnav::-webkit-scrollbar{width:4px}
-.qnav-title{font-size:13px}
-.qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.qgrid button{height:44px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:ui-monospace,monospace;font-weight:700;font-size:13px}
+.qnav-title{font-size:11px}
+.qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
+.qgrid button{height:34px;padding:0;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:ui-monospace,monospace;font-weight:700;font-size:11px}
 .qgrid button.done{background:var(--alt)}.qgrid button.cur{background:var(--accent);color:var(--on-accent)}
-.picker{position:sticky;top:12px;width:156px;flex:0 0 156px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.picker{position:sticky;top:12px;width:124px;flex:0 0 124px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
 .picker.collapsed{width:44px;flex-basis:44px}
 .picker-head{display:block;height:auto;line-height:1.35;background:none;border:0;text-align:left;padding:10px 8px;color:var(--text);width:100%}
-.picker-head b{font-size:13px}
+.picker-head b{font-size:11px}
 .picker .only-closed{display:none}
 .picker.collapsed .only-closed{display:block}
 .picker.collapsed .only-open{display:none}
 .picker.collapsed .body{display:none}
-.picker .vtitle{writing-mode:vertical-rl;font-weight:700;font-size:13px}
-.picker .body{border-top:1px solid var(--border);padding:10px 6px;display:flex;flex-direction:column;min-height:0}
+.picker .vtitle{writing-mode:vertical-rl;font-weight:700;font-size:11px}
+.picker .body{border-top:1px solid var(--border);padding:8px 5px;display:flex;flex-direction:column;min-height:0}
 .picker .jump{display:flex;flex-direction:column;gap:6px}
-.picker .jump input{width:100%;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:999px;padding:9px 6px;font:inherit;text-align:center}
-.picker .jump button{width:100%;padding:9px 6px;white-space:nowrap}
-.legend{display:flex;flex-wrap:wrap;gap:4px 8px;margin:10px 0 0;padding:0;list-style:none;color:var(--dim);font-size:11px}
+.picker .jump input{width:100%;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:999px;padding:7px 5px;font:inherit;font-size:12px;text-align:center}
+.picker .jump button{width:100%;padding:7px 5px;white-space:nowrap;font-size:12px;min-height:32px}
+.legend{display:flex;flex-wrap:wrap;gap:3px 6px;margin:8px 0 0;padding:0;list-style:none;color:var(--dim);font-size:10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;border:1px solid var(--border);vertical-align:-2px;margin-right:4px}
 .legend .dot{width:10px;height:10px;border-radius:50%;background:var(--amber);border:0}
 .pickscroll{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-top:10px;scrollbar-width:thin}
 .pickscroll::-webkit-scrollbar{width:4px}
-.pickgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.pickgrid button{position:relative;height:44px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:ui-monospace,monospace;font-weight:700;font-size:13px}
+.pickgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.pickgrid button{position:relative;height:34px;padding:0;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:ui-monospace,monospace;font-weight:700;font-size:11px}
 .pickgrid button.ok{background:var(--good-bg);border-color:var(--good)}
 .pickgrid button.no{background:var(--bad-bg);border-color:var(--bad)}
 .pickgrid button.cur{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .pickgrid button .fdot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--amber)}
 .picker .note{display:none;margin:8px 0 0}
 @media (min-width:640px){
-.layout{gap:16px}
-.picker,.qnav{width:264px;flex-basis:264px}
+.layout{gap:12px}
+.picker,.qnav{width:196px;flex-basis:196px}
 .picker.collapsed{width:44px;flex-basis:44px}
 .picker-head{padding:12px}
-.picker-head b,.qnav-title{font-size:16px}
-.picker .body{padding:12px}
-.qnav{padding:12px}
+.picker-head b,.qnav-title{font-size:12px}
+.picker .body{padding:9px}
+.qnav{padding:9px}
 .picker .jump{flex-direction:row}
-.picker .jump input{flex:1;text-align:left;padding:9px 14px}
-.picker .jump button{width:auto;padding:9px 16px}
+.picker .jump input{flex:1;text-align:left;padding:7px 10px}
+.picker .jump button{width:auto;padding:7px 12px}
 .pickgrid,.qgrid{grid-template-columns:repeat(5,1fr)}
-.pickgrid button,.qgrid button{font-size:14px}
+.pickgrid button,.qgrid button{font-size:12px;height:36px}
 .picker .note{display:block}
 }
 @media (min-width:768px){
-.picker,.qnav{width:336px;flex-basis:336px}
+.picker,.qnav{width:240px;flex-basis:240px}
 .picker.collapsed{width:44px;flex-basis:44px}
 .pickgrid,.qgrid{grid-template-columns:repeat(6,1fr)}
 }
 @media (min-width:1024px){
-.picker,.qnav{width:528px;flex-basis:528px}
+.picker,.qnav{width:330px;flex-basis:330px}
 .picker.collapsed{width:44px;flex-basis:44px}
 .pickgrid,.qgrid{grid-template-columns:repeat(10,1fr)}
 }
@@ -376,14 +387,13 @@ function practice(){
   let h=topBar(P.title);
   h+='<div style="display:flex;gap:12px;align-items:center;margin-top:8px"><div class="bar" style="flex:1;margin:0"><i style="width:'+((P.i+1)/P.ids.length*100)+'%"></i></div><span class="mono small">'+(P.i+1)+"/"+P.ids.length+"</span></div>";
   if(P.fromWrong)h+='<div style="margin-top:10px"><button class="pill" id="backWrong">← Danh sách câu sai</button></div>';
-  h+='<div class="layout">'+pickerHtml()+'<div class="maincol">';
+  h+='<div class="layout practice-layout">'+pickerHtml()+'<div class="maincol">';
   h+='<div id="qbox">'+questionHtml(q,null,false)+"</div>";
-  h+='<div id="expl"></div>';
   h+='<div class="nav"><button class="pill" id="prev" '+(P.i===0?"disabled":"")+'>← Trước</button>'
     +'<button class="pill" id="flag">'+(st(q.id).flag?"Đã đánh dấu khó":"Đánh dấu câu khó")+'</button>'
     +(P.fromWrong?'<button class="pill" id="backWrong2">Danh sách câu sai</button>':"")+'<span class="sp"></span>'
     +'<button class="primary" id="next" '+(P.i>=P.ids.length-1?"disabled":"")+">Câu tiếp →</button></div>";
-  h+="</div></div>";
+  h+='</div><div class="explcol" id="expl"><div class="expl-placeholder"><b>Diễn giải</b><br>Chọn một đáp án, phần dịch nghĩa, key cần nhớ, mẹo ghi nhớ và vì sao không chọn phương án kia sẽ hiện ở cột bên phải này.</div></div></div>';
   app.innerHTML=h; window.scrollTo(0,0);
   const scrollPickerToCurrent=()=>{
     const pickScroll=document.getElementById("pickScroll");
