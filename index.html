@@ -154,6 +154,10 @@ input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:
 .wrongdetail .stemsum{display:block;margin-top:4px}
 .chosenwrong{color:var(--bad);font-weight:700}.correctans{color:var(--good);font-weight:700}
 .cta:disabled{opacity:.45;cursor:default}
+.resetbtn{border:1px solid var(--bad);background:var(--bad-bg);color:var(--bad);border-radius:999px;padding:7px 13px;font-weight:700;font-size:13px;min-height:34px}
+.sectioncard{display:flex;gap:10px;align-items:flex-start}
+.section-main{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;color:var(--text);cursor:pointer;font:inherit}
+.reset-all{width:100%;margin-top:14px;border:1px solid var(--bad);background:var(--bad-bg);color:var(--bad);border-radius:999px;padding:12px;font-weight:800}
 .score{background:var(--accent);color:var(--on-accent);border-radius:var(--radius);padding:20px;text-align:center;margin-top:16px}
 </style>
 </head>
@@ -193,6 +197,19 @@ let state={};
 try{state=JSON.parse(localStorage.getItem("docwise-type1-v1")||"{}")}catch(e){state={}}
 function save(){try{localStorage.setItem("docwise-type1-v1",JSON.stringify(state))}catch(e){}}
 function st(id){return state[id]||{seen:0,streak:0,last:null,due:0,flag:false}}
+window.resetSection=function(sec){
+  const info=SECTIONS.find(x=>x[0]===sec); if(!info)return;
+  const pool=QS.filter(q=>q.section===sec);
+  const done=pool.filter(q=>st(q.id).seen>0||st(q.id).flag).length;
+  if(!confirm("Reset phần "+info[1]+" · "+info[2]+"?\n\nSẽ xóa tiến độ, câu sai, câu khó và lịch ôn của "+done+" câu đã học trong phần này. Các phần khác giữ nguyên."))return;
+  pool.forEach(q=>delete state[q.id]); save();
+  if(P&&P.sec===sec)practice(); else home();
+};
+window.resetAll=function(){
+  const done=QS.filter(q=>st(q.id).seen>0||st(q.id).flag).length;
+  if(!confirm("Reset TOÀN BỘ nội dung học?\n\nSẽ xóa tiến độ, câu sai, câu khó và lịch ôn của "+done+" câu ở cả 5 phần. Không khôi phục được."))return;
+  state={}; save(); home();
+};
 function record(q,chosen){
   const ex=EX[q.id]; if(!ex)return;
   const s=st(q.id), ok=chosen===ex.correct, now=Date.now();
@@ -270,17 +287,18 @@ window.home=function(){
     +'<button class="card" onclick="mockSetup()"><b>Thi thử chuẩn</b><span>100 câu · 5 đoạn văn (5+5+5+5+10), có đồng hồ</span></button>'
     +'<button class="card" onclick="searchView()"><b>Tìm câu hỏi</b><span>Theo từ khóa, thuật ngữ</span></button></div>';
   h+='<button class="card" style="margin-top:10px" onclick="queue(\'flagged\')"><b>Câu khó đã đánh dấu</b><span>'+flagged+" câu</span></button>";
+  h+='<button class="reset-all" onclick="resetAll()">↺ Reset toàn bộ nội dung học</button>';
   h+="<h2>Học theo từng phần</h2>";
   SECTIONS.forEach(([sec,code,name])=>{
     const pool=QS.filter(q=>q.section===sec);
     const sn=pool.filter(q=>st(q.id).seen>0).length;
     const mastered=pool.filter(q=>st(q.id).streak>=2).length;
     const wr=pool.filter(q=>st(q.id).last==="wrong").length;
-    h+='<button class="card" style="margin-top:10px" onclick="learn('+sec+')"><span class="mono" style="color:var(--amber);font-weight:700">'+code+'</span> <b style="display:inline">'+name+'</b>'
+    h+='<div class="card sectioncard" style="margin-top:10px"><button class="section-main" onclick="learn('+sec+')"><span class="mono" style="color:var(--amber);font-weight:700">'+code+'</span> <b style="display:inline">'+name+'</b>'
       +'<span style="float:right" class="mono">'+sn+"/"+pool.length+'</span><div class="bar"><i style="width:'+(pool.length?sn/pool.length*100:0)+'%"></i></div>'
       +'<span>Đã thuộc '+mastered+" câu"+(wr?" · đang sai "+wr+" câu":"")
       +(()=>{const gs=Object.values(PASSAGE_GROUPS).filter(v=>v[0].section===sec&&v.length>=5&&v.length<=10);return gs.length?" · ★ "+gs.length+" đoạn 5–10 câu đủ điều kiện thi":""})()
-      +"</span></button>";
+      +'</span></button><button class="resetbtn" onclick="resetSection('+sec+')" aria-label="Reset phần '+code+'">↺ Reset</button></div>';
   });
   h+='<section class="card" style="margin-top:28px"><p class="small" style="margin:0">Bank nạp được <b>'+QS.length+" câu</b> từ file Docwise Type 1 (5 phần Type 1_1–1_5, đã áp dụng trang Summary of Changes)."
     +(DATA.droppedCount?" Có "+DATA.droppedCount+" câu trong PDF in thiếu nhãn A/B/C nên không nạp được.":"")
@@ -376,7 +394,7 @@ window.learn=function(sec){
   const pool=QS.filter(q=>sec===0||q.section===sec);
   let start=pool.findIndex(q=>st(q.id).seen===0); if(start<0)start=0;
   const s=SECTIONS.find(x=>x[0]===sec);
-  P={title:sec===0?"Học tất cả":s[1]+" · "+s[2],ids:pool.map(q=>q.id),i:start};
+  P={title:sec===0?"Học tất cả":s[1]+" · "+s[2],ids:pool.map(q=>q.id),i:start,sec};
   practice();
 };
 window.queue=function(mode){
@@ -434,7 +452,8 @@ function practice(){
   h+='<div id="qbox">'+questionHtml(q,null,false)+"</div>";
   h+='<div class="nav"><button class="pill" id="prev" '+(P.i===0?"disabled":"")+'>← Trước</button>'
     +'<button class="pill" id="flag">'+(st(q.id).flag?"Đã đánh dấu khó":"Đánh dấu câu khó")+'</button>'
-    +(P.fromWrong?'<button class="pill" id="backWrong2">Danh sách câu sai</button>':"")+'<span class="sp"></span>'
+    +(P.fromWrong?'<button class="pill" id="backWrong2">Danh sách câu sai</button>':"")
+    +(P.sec?'<button class="resetbtn" onclick="resetSection('+P.sec+')">↺ Reset phần này</button>':"")+'<span class="sp"></span>'
     +'<button class="primary" id="next" '+(P.i>=P.ids.length-1?"disabled":"")+">Câu tiếp →</button></div>";
   h+='</div><div class="explcol" id="expl"><div class="expl-placeholder"><b>Diễn giải</b><br>Chọn một đáp án, phần dịch nghĩa, key cần nhớ, mẹo ghi nhớ và vì sao không chọn phương án kia sẽ hiện ở cột bên phải này.</div></div></div>';
   app.innerHTML=h; window.scrollTo(0,0);
