@@ -32,7 +32,7 @@
 .expl-placeholder{font-size:12.5px;padding:10px}
 .practice-layout .picker{width:88px;flex-basis:88px}
 .practice-layout .picker-head{padding:7px 5px}
-.practice-layout .picker-head .small{font-size:10px}
+.practice-layout .picker-head .small{display:none}
 .practice-layout .picker .body{padding:6px 4px}
 .practice-layout .picker .jump{gap:4px}
 .practice-layout .picker .jump input{font-size:11px;padding:6px 3px}
@@ -378,7 +378,7 @@ function pickerHtml(){
     +'<button type="button" class="picker-head" id="pickerToggle" aria-expanded="'+pickerOpen+'" aria-label="'+(pickerOpen?"Thu gọn bảng chọn câu":"Mở bảng chọn câu")+'">'
     +'<span class="only-open"><b>Bảng chọn câu</b><span class="small" style="display:block">Tổng '+P.ids.length+" câu · đã làm "+done+(wrong?" · đang sai "+wrong:"")+"</span></span>"
     +'<span class="only-closed vtitle">Bảng chọn câu</span></button>'
-    +'<div class="body"><div class="jump"><input type="number" id="jumpNum" min="1" max="'+P.ids.length+'" inputmode="numeric" placeholder="Số câu 1–'+P.ids.length+'" aria-label="Nhảy tới số câu">'
+    +'<div class="body"><div class="jump"><input type="number" id="jumpNum" min="1" max="'+P.ids.length+'" inputmode="numeric" placeholder="Số câu'+P.ids.length+'" aria-label="Nhảy tới số câu">'
     +'<button class="primary" id="jumpBtn">Đi tới câu</button></div><p class="small" id="jumpErr" role="alert" style="margin:4px 0 0"></p>'
     +'<ul class="legend"><li><i style="background:var(--accent)"></i>Đang làm</li>'
     +'<li><i style="background:var(--good-bg);border-color:var(--good)"></i>Đã đúng</li>'
