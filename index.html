@@ -156,6 +156,11 @@ input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:
 .wronggrid button .fdot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--amber)}
 .wrongdetail{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-top:16px;line-height:1.55}
 .wrongdetail .stemsum{display:block;margin-top:4px}
+.wronggrid button.blankcell{border:2px dashed var(--amber);background:var(--amber-bg)}
+.wronggrid button.blankcell:hover,.wronggrid button.blankcell:focus-visible{outline-color:var(--amber)}
+.wronggrid button.blankcell.sel{box-shadow:inset 0 0 0 2px var(--amber)}
+.mockwrongdetail{border-top:1px solid var(--border);margin-top:18px;padding-top:6px;scroll-margin-top:12px}
+.mockwrongdetail .partline{margin:10px 0 0}
 .chosenwrong{color:var(--bad);font-weight:700}.correctans{color:var(--good);font-weight:700}
 .cta:disabled{opacity:.45;cursor:default}
 .resetbtn{border:1px solid var(--bad);background:var(--bad-bg);color:var(--bad);border-radius:999px;padding:7px 13px;font-weight:700;font-size:13px;min-height:34px}
@@ -470,11 +475,13 @@ function practice(){
   let h=topBar(P.title);
   h+='<div style="display:flex;gap:12px;align-items:center;margin-top:8px"><div class="bar" style="flex:1;margin:0"><i style="width:'+((P.i+1)/P.ids.length*100)+'%"></i></div><span class="mono small">'+(P.i+1)+"/"+P.ids.length+"</span></div>";
   if(P.fromWrong)h+='<div style="margin-top:10px"><button class="pill" id="backWrong">← Danh sách câu sai</button></div>';
+  if(P.fromMock)h+='<div style="margin-top:10px"><button class="pill" id="backMock">← Bảng tổng hợp câu sai bài thi</button></div>';
   h+='<div class="layout practice-layout">'+pickerHtml()+'<div class="maincol">';
   h+='<div id="qbox">'+questionHtml(q,null,false)+"</div>";
   h+='<div class="nav"><button class="pill" id="prev" '+(P.i===0?"disabled":"")+'>← Trước</button>'
     +'<button class="pill" id="flag">'+(st(q.id).flag?"Đã đánh dấu khó":"Đánh dấu câu khó")+'</button>'
     +(P.fromWrong?'<button class="pill" id="backWrong2">Danh sách câu sai</button>':"")
+    +(P.fromMock?'<button class="pill" id="backMock2">Bảng câu sai bài thi</button>':"")
     +(P.sec?'<button class="resetbtn" onclick="resetSection('+P.sec+')">↺ Reset phần này</button>':"")+'<span class="sp"></span>'
     +'<button class="primary" id="next" '+(P.i>=P.ids.length-1?"disabled":"")+">Câu tiếp →</button></div>";
   h+='</div><div class="explcol" id="expl"><div class="expl-placeholder"><b>Diễn giải</b><br>Chọn một đáp án, phần dịch nghĩa, key cần nhớ, mẹo ghi nhớ và vì sao không chọn phương án kia sẽ hiện ở cột bên phải này.</div></div></div>';
@@ -501,6 +508,7 @@ function practice(){
     paintPicker();
   });
   ["backWrong","backWrong2"].forEach(id=>{const b=document.getElementById(id);if(b)b.onclick=()=>wrongList(P.wrongFilter||0)});
+  ["backMock","backMock2"].forEach(id=>{const b=document.getElementById(id);if(b)b.onclick=()=>mockResultView()});
   document.getElementById("prev").onclick=()=>{P.i--;practice()};
   document.getElementById("next").onclick=()=>{P.i++;practice()};
   document.getElementById("flag").onclick=e=>{
@@ -551,7 +559,7 @@ window.mockSetup=function(){
   const exact5=Object.values(PASSAGE_GROUPS).filter(v=>v.length===5).length;
   const exact10=Object.values(PASSAGE_GROUPS).filter(v=>v.length===10).length;
   app.innerHTML=topBar("Thi thử chuẩn 100 câu")
-    +'<p class="small" style="line-height:1.7">Đúng cấu trúc bài thi <b>100 câu</b>, tổng thời gian thi <b>125 phút</b>, đồng hồ đếm ngược và tự nộp bài khi hết giờ. Làm xong bấm nộp bài mới chấm điểm, sau đó xem lại từng câu sai kèm dịch nghĩa, key và mẹo nhớ.</p>'
+    +'<p class="small" style="line-height:1.7">Đúng cấu trúc bài thi <b>100 câu</b>, tổng thời gian thi <b>125 phút</b>, đồng hồ đếm ngược và tự nộp bài khi hết giờ. Làm xong bấm nộp bài mới chấm điểm, sau đó xem bảng tổng hợp tất cả câu sai của bài thi và xem lại từng câu kèm dịch nghĩa, key và mẹo nhớ.</p>'
     +'<section class="card"><b>Cấu trúc đề</b><p class="small" style="line-height:1.8;margin:8px 0 0">'
     +'Ngữ pháp chung: <b>25 câu</b><br>Từ vựng – Thuật ngữ: <b>25 câu</b><br>'
     +'Đoạn văn 1: <b>5 câu</b> · Đoạn văn 2: <b>5 câu</b> · Đoạn văn 3: <b>5 câu</b> (đọc hiểu)<br>'
@@ -608,33 +616,121 @@ function mockRun(){
     const left=M.ids.length-Object.keys(M.answers).length;
     if(left>0&&!M.autoSubmit&&!confirm("Còn "+left+" câu chưa làm sẽ tính là sai. Nộp bài luôn nhé?"))return;
     clearInterval(M.timer);
-    const dur=Math.floor((Date.now()-M.start)/1000);
-    let correct=0;
-    const results=M.ids.map(id=>{
+    M.dur=Math.floor((Date.now()-M.start)/1000);
+    M.correct=0;
+    M.results=M.ids.map((id,idx)=>{
       const qq=BY[id], chosen=M.answers[id]||null, ex=EX[id];
       const ok=chosen!==null&&ex&&chosen===ex.correct;
-      if(ok)correct++;
+      if(ok)M.correct++;
       if(chosen)record(qq,chosen);
-      return {q:qq,chosen,ok};
+      return {q:qq,chosen,ok,idx};
     });
-    let rh=topBar("Kết quả thi thử");
-    rh+='<section class="score"><div class="mono" style="font-size:36px;font-weight:800">'+correct+"/"+M.ids.length+"</div>"
-      +"<p>Đúng "+Math.round(correct/M.ids.length*100)+"% · thời gian đã làm "+fmt(Math.min(dur,125*60))+" / 125 phút"+(M.autoSubmit?" · hết giờ, hệ thống tự nộp":"")+"</p><p>Câu sai đã được đưa vào danh sách ôn lại.</p></section>";
-    rh+='<div class="nav"><button class="pill" id="onlyWrong">Chỉ câu sai ('+(M.ids.length-correct)+')</button><button class="pill" id="allQ">Tất cả ('+M.ids.length+")</button></div>";
-    rh+='<div id="review"></div>';
-    app.classList.remove("wide");
-    app.innerHTML=rh; window.scrollTo(0,0);
-    const render=onlyWrong=>{
-      const shown=results.filter(r=>!onlyWrong||!r.ok);
-      document.getElementById("review").innerHTML=shown.length?shown.map(r=>
-        '<article style="border-bottom:1px solid var(--border);padding:20px 0">'+questionHtml(r.q,r.chosen,true)+explHtml(r.q,r.chosen)+"</article>"
-      ).join(""):'<p style="text-align:center;font-weight:700;color:var(--good)">Không sai câu nào. Rất tốt!</p>';
-    };
-    document.getElementById("onlyWrong").onclick=()=>render(true);
-    document.getElementById("allQ").onclick=()=>render(false);
-    render(true);
+    M.selectedWrongId=(M.results.find(r=>!r.ok)||{}).q?.id||null;
+    mockResultView();
   };
 }
+function mockPartOf(q){
+  if(M.passageOf&&M.passageOf[q.id]){
+    const n=Number(String(M.passageCell[q.id]||"0").split(".")[0])||0;
+    return {key:"pass"+n,order:2+n,label:M.passageOf[q.id]+" · Type 1_"+q.section};
+  }
+  if(q.section===1)return {key:"grammar",order:1,label:"Ngữ pháp chung · Type 1_1"};
+  if(q.section===2)return {key:"vocab",order:2,label:"Từ vựng – Thuật ngữ · Type 1_2"};
+  if(q.section===5)return {key:"writing",order:8,label:"Writing · Type 1_5"};
+  const s=SECTIONS.find(x=>x[0]===q.section);
+  return {key:"sec"+q.section,order:2+q.section,label:(s?s[2]+" · "+s[1]:"Type 1_"+q.section)};
+}
+function mockWrongDetailHtml(r){
+  const q=r.q, ex=EX[q.id], part=mockPartOf(q);
+  return '<p class="small partline"><b>Câu '+(r.idx+1)+"/"+M.ids.length+" · "+esc(part.label)+" · "+esc(refText(q))+"</b></p>"
+    +'<p class="small" style="margin:4px 0 0">'
+    +(r.chosen?'Đã chọn sai: <span class="chosenwrong">'+r.chosen+". "+esc(q.options[L.indexOf(r.chosen)])+"</span>"
+               :'Bỏ trống (không chọn đáp án)')
+    +(ex?' · Đáp án đúng: <span class="correctans">'+ex.correct+". "+esc(q.options[L.indexOf(ex.correct)])+"</span>":"")
+    +"</p>"
+    +questionHtml(q,r.chosen,true)+explHtml(q,r.chosen);
+}
+window.mockResultView=function(){
+  if(!M||!M.results){home();return}
+  const results=M.results, correct=M.correct, dur=M.dur||0;
+  const wrongResults=results.filter(r=>!r.ok);
+  const blankCount=wrongResults.filter(r=>r.chosen===null).length;
+  const wrongCount=wrongResults.length-blankCount;
+  if(!wrongResults.some(r=>r.q.id===M.selectedWrongId))M.selectedWrongId=wrongResults[0]?.q.id||null;
+  const selected=wrongResults.find(r=>r.q.id===M.selectedWrongId)||null;
+  let rh=topBar("Kết quả thi thử");
+  rh+='<section class="score"><div class="mono" style="font-size:36px;font-weight:800">'+correct+"/"+M.ids.length+"</div>"
+    +"<p>Đúng "+Math.round(correct/M.ids.length*100)+"% · thời gian đã làm "+fmt(Math.min(dur,125*60))+" / 125 phút"+(M.autoSubmit?" · hết giờ, hệ thống tự nộp":"")+"</p>"
+    +"<p>Câu trả lời sai đã được đưa vào danh sách ôn lại"+(blankCount?"; câu bỏ trống được ghi riêng trong bảng dưới":"")+".</p></section>";
+  rh+="<h2>Bảng tổng hợp tất cả câu sai của bài thi ("+wrongResults.length+" câu)</h2>";
+  if(!wrongResults.length){
+    rh+='<p style="text-align:center;font-weight:700;color:var(--good)">Không sai câu nào. Rất tốt!</p>';
+  }else{
+    rh+='<p class="small" style="line-height:1.6;margin-top:0">Tổng <b>'+wrongResults.length+" câu chưa đúng</b>: sai thật <b>"+wrongCount+" câu</b>"
+      +(blankCount?" · bỏ trống <b>"+blankCount+" câu</b>":"")
+      +". Ô số là số ref đứng đầu câu hỏi (đoạn văn: số đoạn.số câu trong bank, ví dụ 4.2). Ô đỏ là câu chọn sai, ô viền vàng nét đứt là câu bỏ trống. Bấm một ô để xem lại đúng câu đó với đáp án đã chọn, đáp án đúng, dịch nghĩa, key và mẹo nhớ.</p>";
+    rh+='<button class="cta" id="redoMockWrong">Làm lại lần lượt '+wrongResults.length+" câu sai của bài thi"
+      +(blankCount?" (gồm "+blankCount+" câu bỏ trống)":"")+"</button>";
+    const groups=new Map();
+    wrongResults.forEach(r=>{
+      const part=mockPartOf(r.q);
+      if(!groups.has(part.key))groups.set(part.key,{part,items:[]});
+      groups.get(part.key).items.push(r);
+    });
+    [...groups.values()].sort((a,b)=>a.part.order-b.part.order).forEach(({part,items})=>{
+      const blanks=items.filter(r=>r.chosen===null).length;
+      rh+='<h3 style="margin:18px 0 0;font-size:16px">'+esc(part.label)+" ("+items.length+" câu chưa đúng"
+        +(blanks?", trong đó bỏ trống "+blanks:"")+")</h3>";
+      rh+='<section class="wrongtable" aria-label="Bảng câu sai '+esc(part.label)+", tổng "+items.length+' câu">'
+        +'<div class="wronggrid" role="group" aria-label="Lưới ô số câu sai '+esc(part.label)+', bấm ô để xem lại câu đó">'
+        +items.map(r=>{
+          const q=r.q, ex=EX[q.id], rf=refOf(q);
+          const tip="Câu "+(r.idx+1)+"/"+M.ids.length+" · "+part.label+" · "+refPrefix(q)+q.stem
+            +(r.chosen?" · Đã chọn sai: "+r.chosen+". "+q.options[L.indexOf(r.chosen)]:" · Bỏ trống")
+            +(ex?" · Đáp án đúng: "+ex.correct+". "+q.options[L.indexOf(ex.correct)]:"");
+          return '<button type="button" class="mockwrongcell'+(r.chosen===null?" blankcell":"")+passCellClass(rf)+(selected&&q.id===selected.q.id?" sel":"")+'" data-id="'+q.id+'"'
+            +' title="'+esc(tip)+'"'
+            +' aria-label="Xem lại câu '+(r.idx+1)+" trong đề, "+esc(part.label)+", "+refText(q)
+            +(r.chosen?", đã chọn sai đáp án "+r.chosen:", bỏ trống")
+            +(ex?", đáp án đúng "+ex.correct:"")+'">'
+            +rf+(st(q.id).flag?'<span class="fdot"></span>':"")+"</button>";
+        }).join("")
+        +"</div></section>";
+    });
+    rh+='<section class="mockwrongdetail" id="mockWrongDetail" aria-label="Chi tiết câu sai đang chọn">'
+      +(selected?mockWrongDetailHtml(selected):"")+"</section>";
+  }
+  rh+='<div class="nav"><button class="pill" id="onlyWrong">Chỉ câu sai ('+wrongResults.length+')</button><button class="pill" id="allQ">Tất cả ('+results.length+")</button></div>";
+  rh+='<div id="review"></div>';
+  app.classList.remove("wide");
+  app.innerHTML=rh; window.scrollTo(0,0);
+  const redo=document.getElementById("redoMockWrong");
+  if(redo)redo.onclick=()=>{
+    P={title:"Làm lại câu sai bài thi",ids:wrongResults.map(r=>r.q.id),i:0,fromMock:true};
+    practice();
+  };
+  app.querySelectorAll(".mockwrongcell").forEach(btn=>{
+    btn.onclick=()=>{
+      const r=wrongResults.find(x=>x.q.id===btn.dataset.id);
+      const box=document.getElementById("mockWrongDetail");
+      if(!r||!box)return;
+      M.selectedWrongId=r.q.id;
+      app.querySelectorAll(".mockwrongcell.sel").forEach(c=>c.classList.remove("sel"));
+      btn.classList.add("sel");
+      box.innerHTML=mockWrongDetailHtml(r);
+      box.scrollIntoView({behavior:"smooth",block:"start"});
+    };
+  });
+  const render=onlyWrong=>{
+    const shown=results.filter(r=>!onlyWrong||!r.ok);
+    document.getElementById("review").innerHTML=shown.length?shown.map(r=>
+      '<article style="border-bottom:1px solid var(--border);padding:20px 0">'+questionHtml(r.q,r.chosen,true)+explHtml(r.q,r.chosen)+"</article>"
+    ).join(""):'<p style="text-align:center;font-weight:700;color:var(--good)">Không sai câu nào. Rất tốt!</p>';
+  };
+  document.getElementById("onlyWrong").onclick=()=>render(true);
+  document.getElementById("allQ").onclick=()=>render(false);
+  render(true);
+};
 home();
 
 
