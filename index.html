@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Docwise Type 1 – Học tiếng Anh</title>
+<style>
+:root{--bg:#eef2f6;--surface:#fff;--alt:#e3ebf2;--text:#12283d;--dim:#5b6b7c;--border:#d7e0e8;--accent:#0e2a47;--on-accent:#fff;--amber:#d97706;--amber-bg:#fef3c7;--good:#15803d;--good-bg:#dcfce7;--bad:#dc2626;--bad-bg:#fee2e2;--radius:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1622;--surface:#132435;--alt:#1b3049;--text:#e8f0f7;--dim:#9db2c4;--border:#27405a;--accent:#f59e0b;--on-accent:#1a1206;--amber:#fbbf24;--amber-bg:#3a2c07;--good:#4ade80;--good-bg:#0d2b18;--bad:#f87171;--bad-bg:#3a1212}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:672px;margin:0 auto;padding:0 16px 40px}
+button{font:inherit;cursor:pointer;min-height:36px}
+.hero{margin-top:16px;background:var(--accent);color:var(--on-accent);border-radius:var(--radius);padding:20px}
+.hero h1{margin:0;font-size:22px}.hero p{margin:6px 0 0;opacity:.92}
+.cta{width:100%;margin-top:16px;background:var(--amber);color:#fff;border:0;border-radius:999px;padding:14px;font-weight:700;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:left;color:var(--text);width:100%}
+.card b{display:block;font-size:16px}.card span{color:var(--dim);font-size:14px}
+h2{margin:28px 0 12px;font-size:18px}
+.bar{height:8px;background:var(--alt);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--amber)}
+.mono{font-family:ui-monospace,monospace}
+.top{display:flex;align-items:center;gap:8px;padding-top:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 14px;font-weight:600}
+.primary{background:var(--accent);color:var(--on-accent);border:0;border-radius:999px;padding:10px 20px;font-weight:700}
+.passage{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-top:12px}
+.passage summary{padding:12px 16px;font-weight:700;cursor:pointer}
+.passage div{border-top:1px solid var(--border);padding:12px 16px;max-height:42vh;overflow:auto;white-space:pre-wrap;line-height:1.6}
+.stem{font-size:18px;line-height:1.55;font-weight:600;margin:16px 0 0}
+.opt{display:flex;gap:12px;width:100%;text-align:left;background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-top:10px;color:var(--text);line-height:1.5}
+.opt.sel{border-color:var(--accent);background:var(--alt)}
+.opt.right{border-color:var(--good);background:var(--good-bg)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+mark{background:var(--amber-bg);color:inherit;border-bottom:2px solid var(--amber);font-weight:700;padding:0 1px}
+.expl{margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;line-height:1.6}
+.badge{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
+.badge.ok{background:var(--good-bg);color:var(--good)}.badge.no{background:var(--bad-bg);color:var(--bad)}
+.badge.warn{background:var(--amber-bg);color:var(--amber)}
+.expl h3{margin:14px 0 4px;font-size:15px}.expl p,.expl li{margin:4px 0}
+.nav{display:flex;gap:8px;margin-top:20px;align-items:center;flex-wrap:wrap}
+.nav .sp{flex:1}
+input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:12px 16px;font:inherit}
+.result{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-top:8px;color:var(--text)}
+.small{color:var(--dim);font-size:14px}
+.qgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}
+.qgrid button{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:ui-monospace,monospace}
+.qgrid button.done{background:var(--alt)}.qgrid button.cur{background:var(--accent);color:var(--on-accent)}
+.score{background:var(--accent);color:var(--on-accent);border-radius:var(--radius);padding:20px;text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="q1.js"></script>
+<script src="q2.js"></script>
+<script src="q3.js"></script>
+<script src="e1.js"></script>
+<script src="e2.js"></script>
+<script src="e3.js"></script>
+<script>
+const DATA={questions:window.__Q,explanations:window.__E,droppedCount:1};
+const QS = DATA.questions, EX = DATA.explanations;
+const BY = {}; QS.forEach(q=>BY[q.id]=q);
+const SECTIONS=[[1,"Type 1_1","Ngữ pháp chung"],[2,"Type 1_2","Từ vựng – Thuật ngữ"],[3,"Type 1_3","Đoạn văn Kỹ thuật"],[4,"Type 1_4","Đoạn văn Luật và Quy trình"],[5,"Type 1_5","Writing"]];
+const L=["A","B","C"];
+let state={};
+try{state=JSON.parse(localStorage.getItem("docwise-type1-v1")||"{}")}catch(e){state={}}
+function save(){try{localStorage.setItem("docwise-type1-v1",JSON.stringify(state))}catch(e){}}
+function st(id){return state[id]||{seen:0,streak:0,last:null,due:0,flag:false}}
+function record(q,chosen){
+  const ex=EX[q.id]; if(!ex)return;
+  const s=st(q.id), ok=chosen===ex.correct, now=Date.now();
+  s.seen++; s.last=ok?"correct":"wrong"; s.streak=ok?s.streak+1:0;
+  const iv=[1,3,7,14,30]; s.due=ok?now+iv[Math.min(s.streak-1,4)]*864e5:now+600000;
+  state[q.id]=s; save();
+}
+const app=document.getElementById("app");
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function hl(text,key){
+  if(!key||key.trim().length<2)return esc(text);
+  const i=text.toLowerCase().indexOf(key.trim().toLowerCase());
+  if(i<0)return esc(text);
+  return esc(text.slice(0,i))+"<mark>"+esc(text.slice(i,i+key.trim().length))+"</mark>"+esc(text.slice(i+key.trim().length));
+}
+function speak(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.92;const v=s.getVoices().find(v=>v.lang.toLowerCase().startsWith("en"));if(v)u.voice=v;s.speak(u)}catch(e){}}
+function correctSentence(q,ex){
+  const c=q.options[L.indexOf(ex.correct)]||"";
+  if(/_{2,}|…|\.\.\./.test(q.stem)&&!q.stem.startsWith("Điền vào"))return q.stem.replace(/_{2,}|…+|\.{3,}/g," "+c+" ").replace(/\s+/g," ").trim();
+  if(q.options[0]==="TRUE")return q.stem;
+  return q.stem+" "+c;
+}
+function sourceNote(s){return s==="printed"?"Đáp án theo dấu X in sẵn trong bank.":s==="summary"?"Đáp án theo trang Summary of Changes của bank.":"Đáp án do Muse suy ra từ bank (PDF không in đáp án)."}
+function explHtml(q,chosen){
+  const ex=EX[q.id]; if(!ex)return '<section class="expl"><p>Câu này chưa có giải thích.</p></section>';
+  const ok=chosen===ex.correct;
+  const wrong=L.filter(l=>l!==ex.correct).map(l=>{
+    const why=ex["whyWrong"+l];
+    return "<li><b class=mono>"+l+".</b> "+esc(q.options[L.indexOf(l)])+(why?" — "+esc(why):"")+"</li>";
+  }).join("");
+  return '<section class="expl">'
+    +'<span class="badge '+(ok?"ok":"no")+'">'+(chosen===null?"Chưa trả lời":ok?"Đúng rồi":"Chưa đúng")+'</span> '
+    +'<b>Đáp án đúng: '+ex.correct+". "+esc(q.options[L.indexOf(ex.correct)])+"</b> "
+    +(ex.ambiguous?'<span class="badge warn">Câu này cần kiểm tra lại</span>':"")
+    +'<div style="margin-top:12px"><button class="primary" onclick="speakCorrect(\''+q.id+'\')">Nghe câu đúng</button></div>'
+    +(ex.translation?"<h3>Dịch nghĩa</h3><p>"+esc(ex.translation)+"</p>":"")
+    +(ex.keyText?"<h3>Key cần nhớ</h3><p><mark>"+esc(ex.keyText)+"</mark>"+(ex.whyCorrect?" — "+esc(ex.whyCorrect):"")+"</p>":(ex.whyCorrect?"<h3>Vì sao đúng</h3><p>"+esc(ex.whyCorrect)+"</p>":""))
+    +(ex.memoryTip?"<h3>Mẹo ghi nhớ</h3><p>"+esc(ex.memoryTip)+"</p>":"")
+    +"<h3>Vì sao không chọn phương án kia</h3><ul>"+wrong+"</ul>"
+    +'<p class="small">'+sourceNote(ex.source)+"</p></section>";
+}
+window.speakCorrect=function(id){const q=BY[id];speak(correctSentence(q,EX[id]))};
+window.speakQ=function(id){const q=BY[id];speak(q.stem+" A. "+q.options[0]+". B. "+q.options[1]+". C. "+q.options[2])};
+function questionHtml(q,chosen,showExpl){
+  const ex=EX[q.id];
+  let h='<div class="small"><span class="mono"><b>Type 1_'+q.section+"</b></span> · "+esc(q.label)
+    +(q.level===2?" · Level 2":"")+(st(q.id).seen?" · đã làm "+st(q.id).seen+" lần":"")
+    +' <button class="pill" style="float:right" onclick="speakQ(\''+q.id+'\')">Nghe câu hỏi</button></div>';
+  if(q.passage)h+='<details class="passage" open><summary>Đoạn văn</summary><div>'+hl(q.passage,showExpl&&ex?ex.keyText:"")+"</div></details>";
+  h+='<p class="stem">'+hl(q.stem,showExpl&&ex?ex.keyText:"")+"</p>";
+  if(q.group)h+='<p class="small">'+esc(q.group)+"</p>";
+  L.forEach((l,i)=>{
+    let cls="opt";
+    if(showExpl&&ex&&ex.correct===l)cls+=" right";
+    else if(showExpl&&chosen===l)cls+=" wrong";
+    else if(chosen===l)cls+=" sel";
+    h+='<button class="'+cls+'" data-letter="'+l+'"><b class="mono">'+l+'.</b><span>'+esc(q.options[i])+"</span></button>";
+  });
+  return h;
+}
+function topBar(title){return '<div class="top"><button class="pill" onclick="home()">← Trang chính</button><h1 style="font-size:18px;margin:0">'+esc(title)+"</h1></div>"}
+window.home=function(){
+  const seen=QS.filter(q=>st(q.id).seen>0).length;
+  const now=Date.now();
+  const due=QS.filter(q=>{const s=st(q.id);return s.seen>0&&s.due<=now}).length;
+  const wrong=QS.filter(q=>st(q.id).last==="wrong").length;
+  const flagged=QS.filter(q=>st(q.id).flag).length;
+  let h='<section class="hero"><h1>Docwise Type 1</h1><p>Đã học '+seen+"/"+QS.length+" câu ("+(QS.length?Math.round(seen/QS.length*100):0)+"%)"
+    +(due?" · Có "+due+" câu đến hạn ôn lại.":"")+'</p><button class="cta" onclick="learn(0)">Học tiếp tất cả các phần</button></section>';
+  h+='<div class="grid">'
+    +'<button class="card" onclick="queue(\'due\')"><b>Ôn đến hạn</b><span>'+due+' câu đang chờ</span></button>'
+    +'<button class="card" onclick="queue(\'wrong\')"><b>Ôn câu sai</b><span>'+wrong+' câu làm sai gần nhất</span></button>'
+    +'<button class="card" onclick="mockSetup()"><b>Thi thử</b><span>20 / 50 / 100 câu, có đồng hồ</span></button>'
+    +'<button class="card" onclick="searchView()"><b>Tìm câu hỏi</b><span>Theo từ khóa, thuật ngữ</span></button></div>';
+  h+='<button class="card" style="margin-top:10px" onclick="queue(\'flagged\')"><b>Câu khó đã đánh dấu</b><span>'+flagged+" câu</span></button>";
+  h+="<h2>Học theo từng phần</h2>";
+  SECTIONS.forEach(([sec,code,name])=>{
+    const pool=QS.filter(q=>q.section===sec);
+    const sn=pool.filter(q=>st(q.id).seen>0).length;
+    const mastered=pool.filter(q=>st(q.id).streak>=2).length;
+    const wr=pool.filter(q=>st(q.id).last==="wrong").length;
+    h+='<button class="card" style="margin-top:10px" onclick="learn('+sec+')"><span class="mono" style="color:var(--amber);font-weight:700">'+code+'</span> <b style="display:inline">'+name+'</b>'
+      +'<span style="float:right" class="mono">'+sn+"/"+pool.length+'</span><div class="bar"><i style="width:'+(pool.length?sn/pool.length*100:0)+'%"></i></div>'
+      +'<span>Đã thuộc '+mastered+" câu"+(wr?" · đang sai "+wr+" câu":"")+"</span></button>";
+  });
+  h+='<section class="card" style="margin-top:28px"><p class="small" style="margin:0">Bank nạp được <b>'+QS.length+" câu</b> từ file Docwise Type 1 (5 phần Type 1_1–1_5, đã áp dụng trang Summary of Changes)."
+    +(DATA.droppedCount?" Có "+DATA.droppedCount+" câu trong PDF in thiếu nhãn A/B/C nên không nạp được.":"")
+    +" PDF không in đáp án, trừ các câu TRUE/FALSE/NOT GIVEN có dấu X in sẵn. Các câu còn lại đáp án do Muse suy ra từ bank, kèm dịch nghĩa, key và mẹo nhớ ngắn gọn chuẩn thuật ngữ bảo dưỡng máy bay; câu mơ hồ được đánh dấu “cần kiểm tra lại”. Tiến độ học lưu ngay trên trình duyệt này.</p></section>";
+  app.innerHTML=h; window.scrollTo(0,0);
+};
+let P=null;
+window.learn=function(sec){
+  const pool=QS.filter(q=>sec===0||q.section===sec);
+  let start=pool.findIndex(q=>st(q.id).seen===0); if(start<0)start=0;
+  const s=SECTIONS.find(x=>x[0]===sec);
+  P={title:sec===0?"Học tất cả":s[1]+" · "+s[2],ids:pool.map(q=>q.id),i:start};
+  practice();
+};
+window.queue=function(mode){
+  const now=Date.now(); let pool=[];
+  if(mode==="due")pool=QS.filter(q=>{const s=st(q.id);return s.seen>0&&s.due<=now}).sort((a,b)=>st(a.id).due-st(b.id).due);
+  if(mode==="wrong")pool=QS.filter(q=>st(q.id).last==="wrong");
+  if(mode==="flagged")pool=QS.filter(q=>st(q.id).flag);
+  P={title:mode==="due"?"Ôn câu đến hạn":mode==="wrong"?"Ôn câu sai":"Câu khó đã đánh dấu",ids:pool.map(q=>q.id),i:0};
+  practice();
+};
+function practice(){
+  if(!P.ids.length){app.innerHTML=topBar(P.title)+'<p style="text-align:center" class="small">Chưa có câu nào ở mục này. Làm vài câu ở phần học trước nhé.</p>';return}
+  const q=BY[P.ids[P.i]];
+  let h=topBar(P.title);
+  h+='<div style="display:flex;gap:12px;align-items:center;margin-top:8px"><div class="bar" style="flex:1;margin:0"><i style="width:'+((P.i+1)/P.ids.length*100)+'%"></i></div><span class="mono small">'+(P.i+1)+"/"+P.ids.length+"</span></div>";
+  h+='<div style="margin-top:16px" id="qbox">'+questionHtml(q,null,false)+"</div>";
+  h+='<div id="expl"></div>';
+  h+='<div class="nav"><button class="pill" id="prev" '+(P.i===0?"disabled":"")+'>← Trước</button>'
+    +'<button class="pill" id="flag">'+(st(q.id).flag?"Đã đánh dấu khó":"Đánh dấu câu khó")+'</button><span class="sp"></span>'
+    +'<button class="primary" id="next" '+(P.i>=P.ids.length-1?"disabled":"")+">Câu tiếp →</button></div>";
+  app.innerHTML=h; window.scrollTo(0,0);
+  app.querySelectorAll(".opt").forEach(btn=>btn.onclick=()=>{
+    const chosen=btn.dataset.letter;
+    record(q,chosen);
+    document.getElementById("qbox").innerHTML=questionHtml(q,chosen,true);
+    document.getElementById("expl").innerHTML=explHtml(q,chosen);
+  });
+  document.getElementById("prev").onclick=()=>{P.i--;practice()};
+  document.getElementById("next").onclick=()=>{P.i++;practice()};
+  document.getElementById("flag").onclick=()=>{const s=st(q.id);s.flag=!s.flag;state[q.id]=s;save();practice()};
+}
+window.searchView=function(){
+  app.innerHTML=topBar("Tìm câu hỏi")
+    +'<form id="sf" style="display:flex;gap:8px;margin-top:16px"><input type="search" id="sq" placeholder="Ví dụ: stowed, MOE, anti-skid…" aria-label="Từ khóa tìm câu hỏi"><button class="primary" type="submit">Tìm</button></form><div id="sr"></div>';
+  document.getElementById("sf").onsubmit=e=>{
+    e.preventDefault();
+    const needle=document.getElementById("sq").value.trim().toLowerCase();
+    const box=document.getElementById("sr");
+    if(!needle){box.innerHTML='<p class="small">Nhập từ khóa trước nhé.</p>';return}
+    const matches=QS.filter(q=>q.stem.toLowerCase().includes(needle)||q.options.some(o=>o.toLowerCase().includes(needle))||(q.passage||"").toLowerCase().includes(needle));
+    box.innerHTML='<p class="small">Tìm thấy '+matches.length+" câu"+(matches.length>60?", hiện 60 câu đầu":"")+".</p>"
+      +matches.slice(0,60).map((q,i)=>'<button class="result" data-i="'+i+'"><span class="mono small">Type 1_'+q.section+" · "+esc(q.label)+'</span><br>'+esc(q.stem)+"</button>").join("");
+    box.querySelectorAll(".result").forEach(btn=>btn.onclick=()=>{
+      P={title:"Kết quả tìm kiếm",ids:matches.slice(0,60).map(q=>q.id),i:Number(btn.dataset.i)};
+      practice();
+    });
+  };
+};
+let M=null;
+window.mockSetup=function(){
+  app.innerHTML=topBar("Thi thử")
+    +'<p class="small" style="line-height:1.6">Câu hỏi trộn từ cả 5 phần, có đồng hồ tính giờ. Làm xong bấm nộp bài mới chấm điểm, sau đó xem lại từng câu sai kèm dịch nghĩa, key và mẹo nhớ.</p>'
+    +'<div class="grid" style="grid-template-columns:1fr 1fr 1fr">'
+    +[20,50,100].map(n=>'<button class="card" style="text-align:center" onclick="mockStart('+n+')"><b class="mono" style="font-size:24px">'+n+'</b><span>câu</span></button>').join("")
+    +"</div>";
+};
+window.mockStart=function(count){
+  const shuffled=[...QS].sort(()=>Math.random()-.5);
+  const bySec=SECTIONS.map(([sec])=>shuffled.filter(q=>q.section===sec));
+  const picked=[];let round=0;
+  while(picked.length<count){let added=false;for(const pool of bySec){const q=pool[round];if(q&&picked.length<count){picked.push(q);added=true}}if(!added)break;round++}
+  M={ids:picked.sort(()=>Math.random()-.5).map(q=>q.id),i:0,answers:{},start:Date.now(),timer:null};
+  mockRun();
+  M.timer=setInterval(()=>{const el=document.getElementById("clock");if(el)el.textContent=fmt(Math.floor((Date.now()-M.start)/1000))},1000);
+};
+function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function mockRun(){
+  const q=BY[M.ids[M.i]], answered=Object.keys(M.answers).length;
+  let h='<div class="top"><button class="pill" onclick="clearInterval(M.timer);home()">← Thoát</button>'
+    +'<b class="mono" id="clock">'+fmt(Math.floor((Date.now()-M.start)/1000))+'</b><span class="sp" style="flex:1"></span>'
+    +'<span class="small">Đã làm '+answered+"/"+M.ids.length+"</span></div>";
+  h+='<p class="mono small">Câu '+(M.i+1)+"/"+M.ids.length+"</p>";
+  h+='<div id="qbox">'+questionHtml(q,M.answers[q.id]||null,false)+"</div>";
+  h+='<div class="nav"><button class="pill" id="prev" '+(M.i===0?"disabled":"")+'>← Trước</button><span class="sp"></span>'
+    +'<button class="primary" id="next" '+(M.i>=M.ids.length-1?"disabled":"")+">Câu tiếp →</button></div>";
+  h+='<nav class="qgrid">'+M.ids.map((id,i)=>'<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+'">'+(i+1)+"</button>").join("")+"</nav>";
+  h+='<button class="cta" id="submit">Nộp bài ('+answered+"/"+M.ids.length+" câu đã làm)</button>";
+  app.innerHTML=h; window.scrollTo(0,0);
+  app.querySelectorAll(".opt").forEach(btn=>btn.onclick=()=>{M.answers[q.id]=btn.dataset.letter;mockRun()});
+  document.getElementById("prev").onclick=()=>{M.i--;mockRun()};
+  document.getElementById("next").onclick=()=>{M.i++;mockRun()};
+  app.querySelectorAll(".qgrid button").forEach(btn=>btn.onclick=()=>{M.i=Number(btn.dataset.i);mockRun()});
+  document.getElementById("submit").onclick=()=>{
+    const left=M.ids.length-Object.keys(M.answers).length;
+    if(left>0&&!confirm("Còn "+left+" câu chưa làm sẽ tính là sai. Nộp bài luôn nhé?"))return;
+    clearInterval(M.timer);
+    const dur=Math.floor((Date.now()-M.start)/1000);
+    let correct=0;
+    const results=M.ids.map(id=>{
+      const qq=BY[id], chosen=M.answers[id]||null, ex=EX[id];
+      const ok=chosen!==null&&ex&&chosen===ex.correct;
+      if(ok)correct++;
+      if(chosen)record(qq,chosen);
+      return {q:qq,chosen,ok};
+    });
+    let rh=topBar("Kết quả thi thử");
+    rh+='<section class="score"><div class="mono" style="font-size:36px;font-weight:800">'+correct+"/"+M.ids.length+"</div>"
+      +"<p>Đúng "+Math.round(correct/M.ids.length*100)+"% · thời gian "+fmt(dur)+"</p><p>Câu sai đã được đưa vào danh sách ôn lại.</p></section>";
+    rh+='<div class="nav"><button class="pill" id="onlyWrong">Chỉ câu sai ('+(M.ids.length-correct)+')</button><button class="pill" id="allQ">Tất cả ('+M.ids.length+")</button></div>";
+    rh+='<div id="review"></div>';
+    app.innerHTML=rh; window.scrollTo(0,0);
+    const render=onlyWrong=>{
+      const shown=results.filter(r=>!onlyWrong||!r.ok);
+      document.getElementById("review").innerHTML=shown.length?shown.map(r=>
+        '<article style="border-bottom:1px solid var(--border);padding:20px 0">'+questionHtml(r.q,r.chosen,true)+explHtml(r.q,r.chosen)+"</article>"
+      ).join(""):'<p style="text-align:center;font-weight:700;color:var(--good)">Không sai câu nào. Rất tốt!</p>';
+    };
+    document.getElementById("onlyWrong").onclick=()=>render(true);
+    document.getElementById("allQ").onclick=()=>render(false);
+    render(true);
+  };
+}
+home();
+</script>
+</body>
+</html>
