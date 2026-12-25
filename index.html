@@ -75,6 +75,7 @@ mark{background:var(--amber-bg);color:inherit;border-bottom:2px solid var(--ambe
 .badge{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
 .badge.ok{background:var(--good-bg);color:var(--good)}.badge.no{background:var(--bad-bg);color:var(--bad)}
 .badge.warn{background:var(--amber-bg);color:var(--amber)}
+.badge.passage-ok{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber);font-size:12px;padding:2px 9px}
 .expl h3{margin:14px 0 4px;font-size:15px}.expl p,.expl li{margin:4px 0}
 .nav{display:flex;gap:8px;margin-top:20px;align-items:center;flex-wrap:wrap}
 .nav .sp{flex:1}
@@ -175,6 +176,10 @@ const BY = {}; QS.forEach(q=>BY[q.id]=q);
 const SECTIONS=[[1,"Type 1_1","Ngữ pháp chung"],[2,"Type 1_2","Từ vựng – Thuật ngữ"],[3,"Type 1_3","Đoạn văn Kỹ thuật"],[4,"Type 1_4","Đoạn văn Luật và Quy trình"],[5,"Type 1_5","Writing"]];
 const L=["A","B","C"];
 const NUM={};{const c={};QS.forEach(q=>{c[q.section]=(c[q.section]||0)+1;NUM[q.id]=c[q.section]})}
+const PASSAGE_GROUPS={};
+QS.forEach(q=>{if(q.passage){const k=q.section+"|"+q.passage;(PASSAGE_GROUPS[k]=PASSAGE_GROUPS[k]||[]).push(q)}});
+function passageSize(q){return q.passage?(PASSAGE_GROUPS[q.section+"|"+q.passage]||[]).length:0}
+function passageEligible(q){const n=passageSize(q);return n>=5&&n<=10}
 let state={};
 try{state=JSON.parse(localStorage.getItem("docwise-type1-v1")||"{}")}catch(e){state={}}
 function save(){try{localStorage.setItem("docwise-type1-v1",JSON.stringify(state))}catch(e){}}
@@ -226,6 +231,7 @@ function questionHtml(q,chosen,showExpl){
   const ex=EX[q.id];
   let h='<div class="small"><span class="mono"><b>Type 1_'+q.section+"</b></span> · "+esc(q.label)
     +(q.level===2?" · Level 2":"")+(st(q.id).seen?" · đã làm "+st(q.id).seen+" lần":"")
+    +(passageEligible(q)?' <span class="badge passage-ok">★ Đoạn văn '+passageSize(q)+' câu · đủ điều kiện vào bài thi (5–10 câu)</span>':(q.passage?' <span class="badge warn" style="font-size:12px;padding:2px 9px">Đoạn văn '+passageSize(q)+' câu · ngoài cấu trúc thi 5–10 câu</span>':""))
     +' <button class="pill" style="float:right" onclick="speakQ(\''+q.id+'\')">Nghe câu hỏi</button></div>';
   if(q.passage)h+='<details class="passage" open><summary>Đoạn văn</summary><div>'+hl(q.passage,showExpl&&ex?ex.keyText:"")+"</div></details>";
   h+='<p class="stem">'+hl(q.stem,showExpl&&ex?ex.keyText:"")+"</p>";
@@ -252,7 +258,7 @@ window.home=function(){
   h+='<div class="grid">'
     +'<button class="card" onclick="queue(\'due\')"><b>Ôn đến hạn</b><span>'+due+' câu đang chờ</span></button>'
     +'<button class="card" onclick="wrongList()"><b>Câu sai</b><span>'+wrong+' câu đang sai · xem danh sách, làm lại</span></button>'
-    +'<button class="card" onclick="mockSetup()"><b>Thi thử</b><span>20 / 50 / 100 câu, có đồng hồ</span></button>'
+    +'<button class="card" onclick="mockSetup()"><b>Thi thử chuẩn</b><span>100 câu · 5 đoạn văn (5+5+5+5+10), có đồng hồ</span></button>'
     +'<button class="card" onclick="searchView()"><b>Tìm câu hỏi</b><span>Theo từ khóa, thuật ngữ</span></button></div>';
   h+='<button class="card" style="margin-top:10px" onclick="queue(\'flagged\')"><b>Câu khó đã đánh dấu</b><span>'+flagged+" câu</span></button>";
   h+="<h2>Học theo từng phần</h2>";
@@ -263,7 +269,9 @@ window.home=function(){
     const wr=pool.filter(q=>st(q.id).last==="wrong").length;
     h+='<button class="card" style="margin-top:10px" onclick="learn('+sec+')"><span class="mono" style="color:var(--amber);font-weight:700">'+code+'</span> <b style="display:inline">'+name+'</b>'
       +'<span style="float:right" class="mono">'+sn+"/"+pool.length+'</span><div class="bar"><i style="width:'+(pool.length?sn/pool.length*100:0)+'%"></i></div>'
-      +'<span>Đã thuộc '+mastered+" câu"+(wr?" · đang sai "+wr+" câu":"")+"</span></button>";
+      +'<span>Đã thuộc '+mastered+" câu"+(wr?" · đang sai "+wr+" câu":"")
+      +(()=>{const gs=Object.values(PASSAGE_GROUPS).filter(v=>v[0].section===sec&&v.length>=5&&v.length<=10);return gs.length?" · ★ "+gs.length+" đoạn 5–10 câu đủ điều kiện thi":""})()
+      +"</span></button>";
   });
   h+='<section class="card" style="margin-top:28px"><p class="small" style="margin:0">Bank nạp được <b>'+QS.length+" câu</b> từ file Docwise Type 1 (5 phần Type 1_1–1_5, đã áp dụng trang Summary of Changes)."
     +(DATA.droppedCount?" Có "+DATA.droppedCount+" câu trong PDF in thiếu nhãn A/B/C nên không nạp được.":"")
@@ -481,18 +489,30 @@ window.searchView=function(){
 let M=null;
 window.mockSetup=function(){
   app.classList.remove("wide");
-  app.innerHTML=topBar("Thi thử")
-    +'<p class="small" style="line-height:1.6">Câu hỏi trộn từ cả 5 phần, có đồng hồ tính giờ. Làm xong bấm nộp bài mới chấm điểm, sau đó xem lại từng câu sai kèm dịch nghĩa, key và mẹo nhớ.</p>'
-    +'<div class="grid" style="grid-template-columns:1fr 1fr 1fr">'
-    +[20,50,100].map(n=>'<button class="card" style="text-align:center" onclick="mockStart('+n+')"><b class="mono" style="font-size:24px">'+n+'</b><span>câu</span></button>').join("")
-    +"</div>";
+  const exact5=Object.values(PASSAGE_GROUPS).filter(v=>v.length===5).length;
+  const exact10=Object.values(PASSAGE_GROUPS).filter(v=>v.length===10).length;
+  app.innerHTML=topBar("Thi thử chuẩn 100 câu")
+    +'<p class="small" style="line-height:1.7">Đúng cấu trúc bài thi <b>100 câu</b>, có đồng hồ tính giờ. Làm xong bấm nộp bài mới chấm điểm, sau đó xem lại từng câu sai kèm dịch nghĩa, key và mẹo nhớ.</p>'
+    +'<section class="card"><b>Cấu trúc đề</b><p class="small" style="line-height:1.8;margin:8px 0 0">'
+    +'Ngữ pháp chung: <b>25 câu</b><br>Từ vựng – Thuật ngữ: <b>25 câu</b><br>'
+    +'Đoạn văn 1: <b>5 câu</b> · Đoạn văn 2: <b>5 câu</b> · Đoạn văn 3: <b>5 câu</b> (đọc hiểu)<br>'
+    +'Đoạn văn 4: <b>5 câu</b><br>Đoạn văn 5: <b>10 câu</b><br>'
+    +'Writing: <b>20 câu</b><br><b>Tổng: 100 câu</b> (đoạn văn 30 câu)</p>'
+    +'<p class="small" style="line-height:1.6">Chỉ chọn đoạn văn có <b>5–10 câu trả lời</b> trong bank để dựng đề: đoạn 1–4 lấy đoạn đúng 5 câu, đoạn 5 lấy đoạn đúng 10 câu, giữ nguyên thứ tự câu trong đoạn. Bank hiện có '+exact5+' đoạn đúng 5 câu và '+exact10+' đoạn đúng 10 câu.</p></section>'
+    +'<button class="cta" onclick="mockStart()">Bắt đầu thi 100 câu</button>';
 };
-window.mockStart=function(count){
-  const shuffled=[...QS].sort(()=>Math.random()-.5);
-  const bySec=SECTIONS.map(([sec])=>shuffled.filter(q=>q.section===sec));
-  const picked=[];let round=0;
-  while(picked.length<count){let added=false;for(const pool of bySec){const q=pool[round];if(q&&picked.length<count){picked.push(q);added=true}}if(!added)break;round++}
-  M={ids:picked.sort(()=>Math.random()-.5).map(q=>q.id),i:0,answers:{},start:Date.now(),timer:null};
+function shuffledCopy(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
+window.mockStart=function(){
+  const groups=Object.values(PASSAGE_GROUPS);
+  const exact5s3=shuffledCopy(groups.filter(v=>v.length===5&&v[0].section===3));
+  const exact5s4=shuffledCopy(groups.filter(v=>v.length===5&&v[0].section===4));
+  const exact10=shuffledCopy(groups.filter(v=>v.length===10));
+  const passages=[exact5s3[0],exact5s4[0],exact5s3[1],exact5s4[1],exact10[0]];
+  const passageOf={};
+  passages.forEach((g,gi)=>g.forEach(q=>passageOf[q.id]="Đoạn văn "+(gi+1)+" · "+g.length+" câu"));
+  const pick=(sec,n)=>shuffledCopy(QS.filter(q=>q.section===sec)).slice(0,n);
+  const picked=[...pick(1,25),...pick(2,25),...passages.flat(),...pick(5,20)];
+  M={ids:picked.map(q=>q.id),i:0,answers:{},start:Date.now(),timer:null,passageOf};
   mockRun();
   M.timer=setInterval(()=>{const el=document.getElementById("clock");if(el)el.textContent=fmt(Math.floor((Date.now()-M.start)/1000))},1000);
 };
@@ -507,7 +527,8 @@ function mockRun(){
     +'<span class="small" style="display:block">Tổng '+M.ids.length+" câu · đã làm "+answered+"</span>"
     +'<div class="qgrid">'+M.ids.map((id,i)=>'<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+'" aria-label="Tới câu '+(i+1)+(M.answers[id]?", đã trả lời":", chưa trả lời")+'">'+(i+1)+"</button>").join("")+"</div></nav>"
     +'<div class="maincol">';
-  h+='<p class="mono small" style="margin-top:0">Câu '+(M.i+1)+"/"+M.ids.length+"</p>";
+  h+='<p class="mono small" style="margin-top:0">Câu '+(M.i+1)+"/"+M.ids.length
+    +(M.passageOf&&M.passageOf[q.id]?' · <span class="badge passage-ok">★ '+M.passageOf[q.id]+"</span>":"")+"</p>";
   h+='<div id="qbox">'+questionHtml(q,M.answers[q.id]||null,false)+"</div>";
   h+='<div class="nav"><button class="pill" id="prev" '+(M.i===0?"disabled":"")+'>← Trước</button><span class="sp"></span>'
     +'<button class="primary" id="next" '+(M.i>=M.ids.length-1?"disabled":"")+">Câu tiếp →</button></div>";
