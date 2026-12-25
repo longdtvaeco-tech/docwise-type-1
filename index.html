@@ -38,15 +38,15 @@
 .practice-layout .picker .jump input{font-size:11px;padding:6px 3px}
 .practice-layout .picker .jump button{font-size:11px;padding:6px 3px;min-height:30px}
 .practice-layout .legend{display:none}
-.practice-layout .pickgrid{gap:3px}
-.practice-layout .pickgrid button{height:28px;font-size:10px;border-radius:6px}
+.practice-layout .pickgrid{gap:2px;grid-template-columns:repeat(4,1fr)}
+.practice-layout .pickgrid button{height:28px;font-size:9.5px;border-radius:5px;padding:0}
 .practice-layout .stem{font-size:15px;margin-top:10px}
 .practice-layout .opt{padding:10px;gap:8px;font-size:14px;line-height:1.4}
 .practice-layout .badge{font-size:12px;padding:3px 8px}
 }
 @media (max-width:420px){
 .practice-layout{grid-template-columns:auto minmax(0,1fr) 116px;gap:5px}
-.practice-layout .picker{width:96px;flex-basis:96px}
+.practice-layout .picker{width:100px;flex-basis:100px}
 }
 button{font:inherit;cursor:pointer;min-height:36px}
 .hero{margin-top:16px;background:var(--accent);color:var(--on-accent);border-radius:var(--radius);padding:20px}
@@ -220,7 +220,7 @@ const QS = DATA.questions, EX = DATA.explanations, TITLES = DATA.passageTitles||
 const BY = {}; QS.forEach(q=>BY[q.id]=q);
 const SECTIONS=[[1,"Type 1_1","Ngữ pháp chung"],[2,"Type 1_2","Từ vựng – Thuật ngữ"],[3,"Type 1_3","Đoạn văn Kỹ thuật"],[4,"Type 1_4","Đoạn văn Luật và Quy trình"],[5,"Type 1_5","Writing"]];
 const L=["A","B","C"];
-const NUM={};{const c={};QS.forEach(q=>{c[q.section]=(c[q.section]||0)+1;NUM[q.id]=c[q.section]})}
+const NUM={};QS.forEach(q=>{const lab=String(q.label||"");const printed=(lab.match(/Câu\s*(\d+)/i)||[])[1]||(String(q.id).match(/^s\d+-(\d+)/)||[])[1]||"0";const blank=(lab.match(/chỗ trống\s*\((\d+)\)/i)||[])[1];NUM[q.id]=blank?printed+"("+blank+")":printed+(lab.includes("không đánh số")?"b":"")});
 function passageNumOf(q){
   if(!q)return 0;
   const m=String(q.id||"").match(/^s\d+-p(\d+)-/)||String(q.label||"").match(/Đoạn\s*(\d+)/i);
@@ -237,9 +237,12 @@ const PASSAGE_DISPLAY={};
     const k=q.section+"|"+pn;
     (PASSAGE_GROUPS[k]=PASSAGE_GROUPS[k]||[]).push(q);
     counters[k]=(counters[k]||0)+1;
-    PASSAGE_LABEL[q.id]=pn+"."+counters[k];
+    const printed=(String(q.stem||"").match(/(?:Fill in the blanks|Điền vào chỗ trống)\s*\((\d+)\)/i)||[])[1]
+      ||(String(q.label||"").match(/câu\s*(\d+)/i)||[])[1]
+      ||(String(q.label||"").match(/chỗ trống\s*\((\d+)\)/i)||[])[1]||counters[k];
+    PASSAGE_LABEL[q.id]=pn+"."+printed;
     const fill=String(q.label||"").match(/chỗ trống\s*\((\d+)\)/i);
-    PASSAGE_DISPLAY[q.id]="Đoạn "+pn+" · câu "+counters[k]+(fill?" · chỗ trống ("+fill[1]+")":"");
+    PASSAGE_DISPLAY[q.id]="Đoạn "+pn+" · câu "+printed+(fill?" · chỗ trống ("+fill[1]+")":"");
   });
 }
 function passageSize(q){const pn=passageNumOf(q);return pn?(PASSAGE_GROUPS[q.section+"|"+pn]||[]).length:0}
@@ -335,7 +338,7 @@ function correctSentence(q,ex){
   if(q.options[0]==="TRUE")return q.stem;
   return q.stem+" "+c;
 }
-function sourceNote(s){return s==="printed"?"Đáp án theo dấu X tô vàng in sẵn trong bank.":s==="summary"?"Đáp án theo trang Summary of Changes của bank (khớp phần tô vàng).":s==="highlighted"?"Đáp án theo phần tô vàng trong PDF gốc.":"Đáp án do Muse suy ra (câu này không có phần tô vàng rõ ràng trong PDF)."}
+function sourceNote(s){return s==="printed"?"Đáp án theo dấu X in sẵn trong bảng TRUE/FALSE/NOT GIVEN của bank.":s==="summary"?"Đáp án theo trang Summary of Changes của bank (khớp phần tô vàng).":s==="highlighted"?"Đáp án theo phần tô vàng trong PDF gốc.":"Đáp án do Muse suy ra (câu này không có phần tô vàng rõ ràng trong PDF)."}
 function explHtml(q,chosen){
   const ex=EX[q.id]; if(!ex)return '<section class="expl"><p>Câu này chưa có giải thích.</p></section>';
   const ok=chosen===ex.correct;
@@ -471,9 +474,9 @@ window.home=function(){
       +'</span></button><button class="resetbtn" onclick="resetSection('+sec+')" aria-label="Reset phần '+code+'">↺ Reset</button></div>';
   });
   h+='<section class="card" style="margin-top:28px"><p class="small" style="margin:0">Bank nạp được <b>'+QS.length+" câu</b> từ file Docwise Type 1 (5 phần Type 1_1–1_5, đã áp dụng trang Summary of Changes)."
-    +(DATA.droppedCount?" Có "+DATA.droppedCount+" câu trong PDF in thiếu nhãn A/B/C nên không nạp được.":"")
-    +"<br>Số câu từng phần: "+SECTIONS.map(([sec,code])=>code+": "+QS.filter(q=>q.section===sec).length).join(" · ")+" = "+QS.length+" câu. So với bản 2.014 câu trước, 7 câu bổ sung đều thuộc Type 1_4 (295 → 302); bốn phần còn lại giữ nguyên, không câu nào chuyển phần."
-    +" Đáp án đúng lấy theo phần tô vàng trong PDF gốc (2.018/2.021 câu có tô vàng; gồm dấu X ở câu TRUE/FALSE/NOT GIVEN), đã đối chiếu trang Summary of Changes. Tiến độ học lưu ngay trên trình duyệt này.</p></section>";
+    +" Câu 374 Type 1_1 in thiếu nhãn A/B/C trong PDF đã được khôi phục theo đúng thứ tự phương án bản in. Năm đoạn 46, 54, 55, 58, 64 của Type 1_4 thật chỉ có 2 câu như PDF gốc."
+    +"<br>Số câu từng phần: "+SECTIONS.map(([sec,code])=>code+": "+QS.filter(q=>q.section===sec).length).join(" · ")+" = "+QS.length+" câu. Số ref theo đúng số in trong PDF (Type 1_1 bắt đầu từ Câu 0, Type 1_2 nhảy 297 → 305 như bản in; đoạn văn: số đoạn.số câu in trong PDF)."
+    +" Đáp án đúng lấy theo phần tô vàng trong PDF gốc (gồm dấu X ở câu TRUE/FALSE/NOT GIVEN), đã đối chiếu trang Summary of Changes; vài câu PDF không tô vàng rõ thì ghi rõ đáp án do Muse suy ra ngay dưới câu đó. Tiến độ học lưu ngay trên trình duyệt này.</p></section>";
   app.innerHTML=h; window.scrollTo(0,0);
 };
 function wrongDetailHtml(q){
@@ -877,6 +880,7 @@ function mockRun(){
       const ok=chosen!==null&&ex&&chosen===ex.correct;
       if(ok)M.correct++;
       if(chosen)record(qq,chosen);
+      else{const s=st(qq.id);s.seen++;s.last="wrong";s.streak=0;s.chosen=null;s.due=Date.now()+600000;state[qq.id]=s;save()}
       return {q:qq,chosen,ok,idx};
     });
     M.selectedWrongId=(M.results.find(r=>!r.ok)||{}).q?.id||null;
