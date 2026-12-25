@@ -284,7 +284,7 @@ window.home=function(){
   h+='<div class="grid">'
     +'<button class="card" onclick="queue(\'due\')"><b>Ôn đến hạn</b><span>'+due+' câu đang chờ</span></button>'
     +'<button class="card" onclick="wrongList()"><b>Câu sai</b><span>'+wrong+' câu đang sai · xem danh sách, làm lại</span></button>'
-    +'<button class="card" onclick="mockSetup()"><b>Thi thử chuẩn</b><span>100 câu · 5 đoạn văn (5+5+5+5+10), có đồng hồ</span></button>'
+    +'<button class="card" onclick="mockSetup()"><b>Thi thử chuẩn</b><span>100 câu · 5 đoạn văn (5+5+5+5+10) · 125 phút</span></button>'
     +'<button class="card" onclick="searchView()"><b>Tìm câu hỏi</b><span>Theo từ khóa, thuật ngữ</span></button></div>';
   h+='<button class="card" style="margin-top:10px" onclick="queue(\'flagged\')"><b>Câu khó đã đánh dấu</b><span>'+flagged+" câu</span></button>";
   h+='<button class="reset-all" onclick="resetAll()">↺ Reset toàn bộ nội dung học</button>';
@@ -528,14 +528,14 @@ window.mockSetup=function(){
   const exact5=Object.values(PASSAGE_GROUPS).filter(v=>v.length===5).length;
   const exact10=Object.values(PASSAGE_GROUPS).filter(v=>v.length===10).length;
   app.innerHTML=topBar("Thi thử chuẩn 100 câu")
-    +'<p class="small" style="line-height:1.7">Đúng cấu trúc bài thi <b>100 câu</b>, có đồng hồ tính giờ. Làm xong bấm nộp bài mới chấm điểm, sau đó xem lại từng câu sai kèm dịch nghĩa, key và mẹo nhớ.</p>'
+    +'<p class="small" style="line-height:1.7">Đúng cấu trúc bài thi <b>100 câu</b>, tổng thời gian thi <b>125 phút</b>, đồng hồ đếm ngược và tự nộp bài khi hết giờ. Làm xong bấm nộp bài mới chấm điểm, sau đó xem lại từng câu sai kèm dịch nghĩa, key và mẹo nhớ.</p>'
     +'<section class="card"><b>Cấu trúc đề</b><p class="small" style="line-height:1.8;margin:8px 0 0">'
     +'Ngữ pháp chung: <b>25 câu</b><br>Từ vựng – Thuật ngữ: <b>25 câu</b><br>'
     +'Đoạn văn 1: <b>5 câu</b> · Đoạn văn 2: <b>5 câu</b> · Đoạn văn 3: <b>5 câu</b> (đọc hiểu)<br>'
     +'Đoạn văn 4: <b>5 câu</b><br>Đoạn văn 5: <b>10 câu</b><br>'
     +'Writing: <b>20 câu</b><br><b>Tổng: 100 câu</b> (đoạn văn 30 câu)</p>'
     +'<p class="small" style="line-height:1.6">Chỉ chọn đoạn văn có <b>5–10 câu trả lời</b> trong bank để dựng đề: đoạn 1–4 lấy đoạn đúng 5 câu, đoạn 5 lấy đoạn đúng 10 câu, giữ nguyên thứ tự câu trong đoạn. Bank hiện có '+exact5+' đoạn đúng 5 câu và '+exact10+' đoạn đúng 10 câu.</p></section>'
-    +'<button class="cta" onclick="mockStart()">Bắt đầu thi 100 câu</button>';
+    +'<button class="cta" onclick="mockStart()">Bắt đầu thi 100 câu · 125 phút</button>';
 };
 function shuffledCopy(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
 window.mockStart=function(){
@@ -551,14 +551,19 @@ window.mockStart=function(){
   const picked=[...pick(1,25),...pick(2,25),...passages.flat(),...pick(5,20)];
   M={ids:picked.map(q=>q.id),i:0,answers:{},start:Date.now(),timer:null,passageOf,passageCell};
   mockRun();
-  M.timer=setInterval(()=>{const el=document.getElementById("clock");if(el)el.textContent=fmt(Math.floor((Date.now()-M.start)/1000))},1000);
+  M.timer=setInterval(()=>{
+    const left=125*60-Math.floor((Date.now()-M.start)/1000);
+    const el=document.getElementById("clock");
+    if(el){el.textContent=fmt(Math.max(0,left));el.style.color=left<=300?"var(--bad)":""}
+    if(left<=0){clearInterval(M.timer);M.autoSubmit=true;const b=document.getElementById("submit");if(b)b.click()}
+  },1000);
 };
 function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 function mockRun(){
   app.classList.add("wide");
   const q=BY[M.ids[M.i]], answered=Object.keys(M.answers).length;
   let h='<div class="top"><button class="pill" onclick="clearInterval(M.timer);home()">← Thoát</button>'
-    +'<b class="mono" id="clock">'+fmt(Math.floor((Date.now()-M.start)/1000))+'</b><span class="sp" style="flex:1"></span>'
+    +'<b class="mono" id="clock" title="Thời gian còn lại, tổng 125 phút">'+fmt(Math.max(0,125*60-Math.floor((Date.now()-M.start)/1000)))+'</b><span class="small">/ 125 phút</span><span class="sp" style="flex:1"></span>'
     +'<span class="small">Đã làm '+answered+"/"+M.ids.length+"</span></div>";
   h+='<div class="layout"><nav class="qnav" aria-label="Danh sách câu trong bài thi"><b class="qnav-title">Bảng chọn câu</b>'
     +'<span class="small" style="display:block">Tổng '+M.ids.length+" câu · đã làm "+answered+"</span>"
@@ -578,7 +583,7 @@ function mockRun(){
   app.querySelectorAll(".qgrid button").forEach(btn=>btn.onclick=()=>{M.i=Number(btn.dataset.i);mockRun()});
   document.getElementById("submit").onclick=()=>{
     const left=M.ids.length-Object.keys(M.answers).length;
-    if(left>0&&!confirm("Còn "+left+" câu chưa làm sẽ tính là sai. Nộp bài luôn nhé?"))return;
+    if(left>0&&!M.autoSubmit&&!confirm("Còn "+left+" câu chưa làm sẽ tính là sai. Nộp bài luôn nhé?"))return;
     clearInterval(M.timer);
     const dur=Math.floor((Date.now()-M.start)/1000);
     let correct=0;
@@ -591,7 +596,7 @@ function mockRun(){
     });
     let rh=topBar("Kết quả thi thử");
     rh+='<section class="score"><div class="mono" style="font-size:36px;font-weight:800">'+correct+"/"+M.ids.length+"</div>"
-      +"<p>Đúng "+Math.round(correct/M.ids.length*100)+"% · thời gian "+fmt(dur)+"</p><p>Câu sai đã được đưa vào danh sách ôn lại.</p></section>";
+      +"<p>Đúng "+Math.round(correct/M.ids.length*100)+"% · thời gian đã làm "+fmt(Math.min(dur,125*60))+" / 125 phút"+(M.autoSubmit?" · hết giờ, hệ thống tự nộp":"")+"</p><p>Câu sai đã được đưa vào danh sách ôn lại.</p></section>";
     rh+='<div class="nav"><button class="pill" id="onlyWrong">Chỉ câu sai ('+(M.ids.length-correct)+')</button><button class="pill" id="allQ">Tất cả ('+M.ids.length+")</button></div>";
     rh+='<div id="review"></div>';
     app.classList.remove("wide");
