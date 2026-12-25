@@ -75,6 +75,8 @@ mark{background:var(--amber-bg);color:inherit;border-bottom:2px solid var(--ambe
 .badge{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
 .badge.ok{background:var(--good-bg);color:var(--good)}.badge.no{background:var(--bad-bg);color:var(--bad)}
 .badge.warn{background:var(--amber-bg);color:var(--amber)}
+.pickgrid button.passcell,.qgrid button.passcell,.wronggrid button.passcell{font-size:9px;letter-spacing:-.5px}
+@media (min-width:640px){.pickgrid button.passcell,.qgrid button.passcell{font-size:10px}}
 .badge.passage-ok{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber);font-size:12px;padding:2px 9px}
 .expl h3{margin:14px 0 4px;font-size:15px}.expl p,.expl li{margin:4px 0}
 .nav{display:flex;gap:8px;margin-top:20px;align-items:center;flex-wrap:wrap}
@@ -180,6 +182,13 @@ const PASSAGE_GROUPS={};
 QS.forEach(q=>{if(q.passage){const k=q.section+"|"+q.passage;(PASSAGE_GROUPS[k]=PASSAGE_GROUPS[k]||[]).push(q)}});
 function passageSize(q){return q.passage?(PASSAGE_GROUPS[q.section+"|"+q.passage]||[]).length:0}
 function passageEligible(q){const n=passageSize(q);return n>=5&&n<=10}
+function passageLabel(q){
+  if(!q||!q.passage)return "";
+  const m=String(q.label||"").match(/Đoạn\s*(\d+)\s*·\s*câu\s*(\d+)/i);
+  if(m)return m[1]+"."+m[2];
+  const g=PASSAGE_GROUPS[q.section+"|"+q.passage]||[];
+  return "•."+(g.findIndex(x=>x.id===q.id)+1);
+}
 let state={};
 try{state=JSON.parse(localStorage.getItem("docwise-type1-v1")||"{}")}catch(e){state={}}
 function save(){try{localStorage.setItem("docwise-type1-v1",JSON.stringify(state))}catch(e){}}
@@ -318,13 +327,13 @@ window.wrongList=function(sec,selectedId){
           const tip="Câu "+NUM[q.id]+" · "+q.stem
             +(chosen?" · Đã chọn sai: "+chosen+". "+q.options[L.indexOf(chosen)]:"")
             +(ex?" · Đáp án đúng: "+ex.correct+". "+q.options[L.indexOf(ex.correct)]:"");
-          return '<button type="button" class="wrongcell'+(selected&&q.id===selected.id?" sel":"")+'" data-id="'+q.id+'"'
+          return '<button type="button" class="wrongcell'+(q.passage?" passcell":"")+(selected&&q.id===selected.id?" sel":"")+'" data-id="'+q.id+'"'
             +' title="'+esc(tip)+'"'
             +' aria-label="Làm lại câu '+NUM[q.id]+" phần "+code
             +(chosen?", đã chọn sai đáp án "+chosen:"")
             +(ex?", đáp án đúng "+ex.correct:"")
             +(st(q.id).flag?", câu khó":"")+'">'
-            +NUM[q.id]+(st(q.id).flag?'<span class="fdot"></span>':"")+"</button>";
+            +(passageLabel(q)||NUM[q.id])+(st(q.id).flag?'<span class="fdot"></span>':"")+"</button>";
         }).join("")
         +"</div></section>";
     });
@@ -386,7 +395,7 @@ function pickerHtml(){
     +'<button type="button" class="picker-head" id="pickerToggle" aria-expanded="'+pickerOpen+'" aria-label="'+(pickerOpen?"Thu gọn bảng chọn câu":"Mở bảng chọn câu")+'">'
     +'<span class="only-open"><b>Bảng chọn câu</b><span class="small" style="display:block">Tổng '+P.ids.length+" câu · đã làm "+done+(wrong?" · đang sai "+wrong:"")+"</span></span>"
     +'<span class="only-closed vtitle">Bảng chọn câu</span></button>'
-    +'<div class="body"><div class="jump"><input type="number" id="jumpNum" min="1" max="'+P.ids.length+'" inputmode="numeric" placeholder="Số câu" aria-label="Nhảy tới số câu">'
+    +'<div class="body"><div class="jump"><input type="text" id="jumpNum" inputmode="decimal" placeholder="Số câu / 1.10" aria-label="Nhảy tới số câu, đoạn văn nhập kiểu 1.10">'
     +'<button class="primary" id="jumpBtn">Đi tới câu</button></div><p class="small" id="jumpErr" role="alert" style="margin:4px 0 0"></p>'
     +'<ul class="legend"><li><i style="background:var(--accent)"></i>Đang làm</li>'
     +'<li><i style="background:var(--good-bg);border-color:var(--good)"></i>Đã đúng</li>'
@@ -397,8 +406,9 @@ function pickerHtml(){
     const s=st(id);
     const cls=i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"";
     const status=s.last==="correct"?"đã đúng":s.last==="wrong"?"đang sai":"chưa làm";
-    return '<button type="button" data-i="'+i+'" class="'+cls+'" aria-label="Tới câu '+(i+1)+", "+status+(s.flag?", câu khó":"")+(i===P.i?", đang làm":"")+'"'
-      +(i===P.i?' aria-current="true"':"")+">"+(i+1)+(s.flag?'<span class="fdot"></span>':"")+"</button>";
+    const pl=passageLabel(BY[id]);
+    return '<button type="button" data-i="'+i+'" class="'+cls+(pl?" passcell":"")+'" aria-label="Tới câu '+(pl||(i+1))+", "+status+(s.flag?", câu khó":"")+(i===P.i?", đang làm":"")+'"'
+      +(i===P.i?' aria-current="true"':"")+">"+(pl||(i+1))+(s.flag?'<span class="fdot"></span>':"")+"</button>";
   }).join("");
   h+='</div></div><p class="small note">Bấm vào ô số để nhảy thẳng tới câu đó.</p></div></aside>';
   return h;
@@ -408,8 +418,9 @@ function paintPicker(){
   if(!grid)return;
   grid.querySelectorAll("button").forEach(btn=>{
     const i=Number(btn.dataset.i), s=st(P.ids[i]);
-    btn.className=i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"";
-    btn.innerHTML=(i+1)+(s.flag?'<span class="fdot"></span>':"");
+    const pl=passageLabel(BY[P.ids[i]]);
+    btn.className=(i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"")+(pl?" passcell":"");
+    btn.innerHTML=(pl||(i+1))+(s.flag?'<span class="fdot"></span>':"");
   });
 }
 function practice(){
@@ -458,9 +469,15 @@ function practice(){
   };
   app.querySelectorAll("#pickGrid button").forEach(btn=>btn.onclick=()=>{P.i=Number(btn.dataset.i);practice()});
   const jump=()=>{
-    const n=Number(document.getElementById("jumpNum").value);
+    const raw=document.getElementById("jumpNum").value.trim();
+    if(/^\d+\.\d+$/.test(raw)){
+      const idx=P.ids.findIndex(id=>passageLabel(BY[id])===raw);
+      if(idx<0){document.getElementById("jumpErr").textContent="Không có câu đoạn văn "+raw+" trong phần này. Nhập kiểu 1.1 đến 1.10.";return}
+      P.i=idx;practice();return;
+    }
+    const n=Number(raw);
     if(!Number.isInteger(n)||n<1||n>P.ids.length){
-      document.getElementById("jumpErr").textContent="Nhập số câu từ 1 đến "+P.ids.length+".";
+      document.getElementById("jumpErr").textContent="Nhập số câu từ 1 đến "+P.ids.length+", hoặc câu đoạn văn kiểu 1.10.";
       return;
     }
     P.i=n-1;practice();
@@ -509,10 +526,11 @@ window.mockStart=function(){
   const exact10=shuffledCopy(groups.filter(v=>v.length===10));
   const passages=[exact5s3[0],exact5s4[0],exact5s3[1],exact5s4[1],exact10[0]];
   const passageOf={};
-  passages.forEach((g,gi)=>g.forEach(q=>passageOf[q.id]="Đoạn văn "+(gi+1)+" · "+g.length+" câu"));
+  const passageCell={};
+  passages.forEach((g,gi)=>g.forEach((q,qi)=>{passageOf[q.id]="Đoạn văn "+(gi+1)+" · "+g.length+" câu";passageCell[q.id]=(gi+1)+"."+(qi+1)}));
   const pick=(sec,n)=>shuffledCopy(QS.filter(q=>q.section===sec)).slice(0,n);
   const picked=[...pick(1,25),...pick(2,25),...passages.flat(),...pick(5,20)];
-  M={ids:picked.map(q=>q.id),i:0,answers:{},start:Date.now(),timer:null,passageOf};
+  M={ids:picked.map(q=>q.id),i:0,answers:{},start:Date.now(),timer:null,passageOf,passageCell};
   mockRun();
   M.timer=setInterval(()=>{const el=document.getElementById("clock");if(el)el.textContent=fmt(Math.floor((Date.now()-M.start)/1000))},1000);
 };
@@ -525,7 +543,7 @@ function mockRun(){
     +'<span class="small">Đã làm '+answered+"/"+M.ids.length+"</span></div>";
   h+='<div class="layout"><nav class="qnav" aria-label="Danh sách câu trong bài thi"><b class="qnav-title">Bảng chọn câu</b>'
     +'<span class="small" style="display:block">Tổng '+M.ids.length+" câu · đã làm "+answered+"</span>"
-    +'<div class="qgrid">'+M.ids.map((id,i)=>'<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+'" aria-label="Tới câu '+(i+1)+(M.answers[id]?", đã trả lời":", chưa trả lời")+'">'+(i+1)+"</button>").join("")+"</div></nav>"
+    +'<div class="qgrid">'+M.ids.map((id,i)=>{const pl=M.passageCell&&M.passageCell[id];return '<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+(pl?" passcell":"")+'" aria-label="Tới câu '+(pl||(i+1))+(M.answers[id]?", đã trả lời":", chưa trả lời")+'">'+(pl||(i+1))+"</button>"}).join("")+"</div></nav>"
     +'<div class="maincol">';
   h+='<p class="mono small" style="margin-top:0">Câu '+(M.i+1)+"/"+M.ids.length
     +(M.passageOf&&M.passageOf[q.id]?' · <span class="badge passage-ok">★ '+M.passageOf[q.id]+"</span>":"")+"</p>";
