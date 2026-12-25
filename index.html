@@ -25,14 +25,14 @@
 }
 @media (min-width:1280px){.practice-layout{grid-template-columns:auto minmax(0,1fr) 400px}}
 @media (max-width:899px){
-.practice-layout{grid-template-columns:auto minmax(0,1fr) 136px;gap:6px}
+.practice-layout{grid-template-columns:auto minmax(0,1fr) 128px;gap:6px}
 .explcol{grid-column:auto}
 .explcol .expl{font-size:12.5px;padding:10px;line-height:1.45}
 .explcol .expl h3{font-size:12.5px;margin:10px 0 2px}
 .expl-placeholder{font-size:12.5px;padding:10px}
-.practice-layout .picker{width:88px;flex-basis:88px}
+.practice-layout .picker{width:102px;flex-basis:102px}
 .practice-layout .picker-head{padding:7px 5px}
-.practice-layout .picker-head .small{display:none}
+.practice-layout .picker-head .small{display:none!important}
 .practice-layout .picker .body{padding:6px 4px}
 .practice-layout .picker .jump{gap:4px}
 .practice-layout .picker .jump input{font-size:11px;padding:6px 3px}
@@ -45,8 +45,8 @@
 .practice-layout .badge{font-size:12px;padding:3px 8px}
 }
 @media (max-width:420px){
-.practice-layout{grid-template-columns:auto minmax(0,1fr) 124px;gap:5px}
-.practice-layout .picker{width:80px;flex-basis:80px}
+.practice-layout{grid-template-columns:auto minmax(0,1fr) 116px;gap:5px}
+.practice-layout .picker{width:96px;flex-basis:96px}
 }
 button{font:inherit;cursor:pointer;min-height:36px}
 .hero{margin-top:16px;background:var(--accent);color:var(--on-accent);border-radius:var(--radius);padding:20px}
@@ -75,8 +75,11 @@ mark{background:var(--amber-bg);color:inherit;border-bottom:2px solid var(--ambe
 .badge{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
 .badge.ok{background:var(--good-bg);color:var(--good)}.badge.no{background:var(--bad-bg);color:var(--bad)}
 .badge.warn{background:var(--amber-bg);color:var(--amber)}
-.pickgrid button.passcell,.qgrid button.passcell,.wronggrid button.passcell{font-size:9px;letter-spacing:-.5px}
-@media (min-width:640px){.pickgrid button.passcell,.qgrid button.passcell{font-size:10px}}
+.pickgrid button.passcell,.qgrid button.passcell{font-size:10px;letter-spacing:-.4px;white-space:nowrap;padding:0 1px}
+.pickgrid button.passcell-long,.qgrid button.passcell-long{font-size:8.5px;letter-spacing:-.5px}
+.wronggrid button.passcell{font-size:13px;letter-spacing:-.3px;white-space:nowrap;padding:0 2px}
+@media (min-width:560px){.wronggrid button.passcell{font-size:14px}}
+@media (min-width:640px){.pickgrid button.passcell,.qgrid button.passcell{font-size:11px}.pickgrid button.passcell-long,.qgrid button.passcell-long{font-size:10px}}
 .badge.passage-ok{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber);font-size:12px;padding:2px 9px}
 .expl h3{margin:14px 0 4px;font-size:15px}.expl p,.expl li{margin:4px 0}
 .nav{display:flex;gap:8px;margin-top:20px;align-items:center;flex-wrap:wrap}
@@ -84,13 +87,13 @@ mark{background:var(--amber-bg);color:inherit;border-bottom:2px solid var(--ambe
 input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:12px 16px;font:inherit}
 .result{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-top:8px;color:var(--text)}
 .small{color:var(--dim);font-size:14px}
-.qnav{position:sticky;top:12px;width:124px;flex:0 0 124px;scrollbar-width:thin;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 6px}
+.qnav{position:sticky;top:12px;width:132px;flex:0 0 132px;scrollbar-width:thin;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 6px}
 .qnav::-webkit-scrollbar{width:4px}
 .qnav-title{font-size:11px}
 .qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
 .qgrid button{height:34px;padding:0;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:ui-monospace,monospace;font-weight:700;font-size:11px}
 .qgrid button.done{background:var(--alt)}.qgrid button.cur{background:var(--accent);color:var(--on-accent)}
-.picker{position:sticky;top:12px;width:124px;flex:0 0 124px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.picker{position:sticky;top:12px;width:132px;flex:0 0 132px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
 .picker.collapsed{width:44px;flex-basis:44px}
 .picker-head{display:block;height:auto;line-height:1.35;background:none;border:0;text-align:left;padding:10px 8px;color:var(--text);width:100%}
 .picker-head b{font-size:11px}
@@ -113,11 +116,11 @@ input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:
 .pickgrid button.ok{background:var(--good-bg);border-color:var(--good)}
 .pickgrid button.no{background:var(--bad-bg);border-color:var(--bad)}
 .pickgrid button.cur{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.pickgrid button .fdot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--amber)}
+.pickgrid button .fdot{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--amber)}
 .picker .note{display:none;margin:8px 0 0}
 @media (min-width:640px){
 .layout{gap:12px}
-.picker,.qnav{width:196px;flex-basis:196px}
+.picker,.qnav{width:210px;flex-basis:210px}
 .picker.collapsed{width:44px;flex-basis:44px}
 .picker-head{padding:12px}
 .picker-head b,.qnav-title{font-size:12px}
@@ -131,12 +134,12 @@ input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:
 .picker .note{display:block}
 }
 @media (min-width:768px){
-.picker,.qnav{width:240px;flex-basis:240px}
+.picker,.qnav{width:252px;flex-basis:252px}
 .picker.collapsed{width:44px;flex-basis:44px}
 .pickgrid,.qgrid{grid-template-columns:repeat(6,1fr)}
 }
 @media (min-width:1024px){
-.picker,.qnav{width:330px;flex-basis:330px}
+.picker,.qnav{width:360px;flex-basis:360px}
 .picker.collapsed{width:44px;flex-basis:44px}
 .pickgrid,.qgrid{grid-template-columns:repeat(10,1fr)}
 }
@@ -182,17 +185,32 @@ const BY = {}; QS.forEach(q=>BY[q.id]=q);
 const SECTIONS=[[1,"Type 1_1","Ngữ pháp chung"],[2,"Type 1_2","Từ vựng – Thuật ngữ"],[3,"Type 1_3","Đoạn văn Kỹ thuật"],[4,"Type 1_4","Đoạn văn Luật và Quy trình"],[5,"Type 1_5","Writing"]];
 const L=["A","B","C"];
 const NUM={};{const c={};QS.forEach(q=>{c[q.section]=(c[q.section]||0)+1;NUM[q.id]=c[q.section]})}
-const PASSAGE_GROUPS={};
-QS.forEach(q=>{if(q.passage){const k=q.section+"|"+q.passage;(PASSAGE_GROUPS[k]=PASSAGE_GROUPS[k]||[]).push(q)}});
-function passageSize(q){return q.passage?(PASSAGE_GROUPS[q.section+"|"+q.passage]||[]).length:0}
-function passageEligible(q){const n=passageSize(q);return n>=5&&n<=10}
-function passageLabel(q){
-  if(!q||!q.passage)return "";
-  const m=String(q.label||"").match(/Đoạn\s*(\d+)\s*·\s*câu\s*(\d+)/i);
-  if(m)return m[1]+"."+m[2];
-  const g=PASSAGE_GROUPS[q.section+"|"+q.passage]||[];
-  return "•."+(g.findIndex(x=>x.id===q.id)+1);
+function passageNumOf(q){
+  if(!q)return 0;
+  const m=String(q.id||"").match(/^s\d+-p(\d+)-/)||String(q.label||"").match(/Đoạn\s*(\d+)/i);
+  return m?Number(m[1]):0;
 }
+const PASSAGE_GROUPS={};
+const PASSAGE_LABEL={};
+const PASSAGE_DISPLAY={};
+{
+  const counters={};
+  QS.forEach(q=>{
+    const pn=passageNumOf(q);
+    if(!pn)return;
+    const k=q.section+"|"+pn;
+    (PASSAGE_GROUPS[k]=PASSAGE_GROUPS[k]||[]).push(q);
+    counters[k]=(counters[k]||0)+1;
+    PASSAGE_LABEL[q.id]=pn+"."+counters[k];
+    const fill=String(q.label||"").match(/chỗ trống\s*\((\d+)\)/i);
+    PASSAGE_DISPLAY[q.id]="Đoạn "+pn+" · câu "+counters[k]+(fill?" · chỗ trống ("+fill[1]+")":"");
+  });
+}
+function passageSize(q){const pn=passageNumOf(q);return pn?(PASSAGE_GROUPS[q.section+"|"+pn]||[]).length:0}
+function passageEligible(q){const n=passageSize(q);return n>=5&&n<=10}
+function passageLabel(q){return (q&&PASSAGE_LABEL[q.id])||""}
+function displayLabel(q){return (q&&PASSAGE_DISPLAY[q.id])||(q?q.label:"")}
+function passCellClass(label){return label?" passcell"+(label.length>=5?" passcell-long":""):""}
 let state={};
 try{state=JSON.parse(localStorage.getItem("docwise-type1-v1")||"{}")}catch(e){state={}}
 function save(){try{localStorage.setItem("docwise-type1-v1",JSON.stringify(state))}catch(e){}}
@@ -255,7 +273,7 @@ window.speakCorrect=function(id){const q=BY[id];speak(correctSentence(q,EX[id]))
 window.speakQ=function(id){const q=BY[id];speak(q.stem+" A. "+q.options[0]+". B. "+q.options[1]+". C. "+q.options[2])};
 function questionHtml(q,chosen,showExpl){
   const ex=EX[q.id];
-  let h='<div class="small"><span class="mono"><b>Type 1_'+q.section+"</b></span> · "+esc(q.label)
+  let h='<div class="small"><span class="mono"><b>Type 1_'+q.section+"</b></span> · "+esc(displayLabel(q))
     +(q.level===2?" · Level 2":"")+(st(q.id).seen?" · đã làm "+st(q.id).seen+" lần":"")
     +(passageEligible(q)?' <span class="badge passage-ok">★ Đoạn văn '+passageSize(q)+' câu · đủ điều kiện vào bài thi (5–10 câu)</span>':(q.passage?' <span class="badge warn" style="font-size:12px;padding:2px 9px">Đoạn văn '+passageSize(q)+' câu · ngoài cấu trúc thi 5–10 câu</span>':""))
     +' <button class="pill" style="float:right" onclick="speakQ(\''+q.id+'\')">Nghe câu hỏi</button></div>';
@@ -307,7 +325,7 @@ window.home=function(){
 };
 function wrongDetailHtml(q){
   const ex=EX[q.id], chosen=st(q.id).chosen;
-  return '<span class="mono small"><b>Type 1_'+q.section+" · Câu "+NUM[q.id]+"</b> · "+esc(q.label)+"</span>"
+  return '<span class="mono small"><b>Type 1_'+q.section+" · Câu "+NUM[q.id]+"</b> · "+esc(displayLabel(q))+"</span>"
     +'<span class="stemsum">'+esc(q.stem)+"</span>"
     +'<span class="small" style="display:block;margin-top:6px">Đã chọn sai: '
     +(chosen?'<span class="chosenwrong">'+chosen+". "+esc(q.options[L.indexOf(chosen)])+"</span>"
@@ -345,7 +363,7 @@ window.wrongList=function(sec,selectedId){
           const tip="Câu "+NUM[q.id]+" · "+q.stem
             +(chosen?" · Đã chọn sai: "+chosen+". "+q.options[L.indexOf(chosen)]:"")
             +(ex?" · Đáp án đúng: "+ex.correct+". "+q.options[L.indexOf(ex.correct)]:"");
-          return '<button type="button" class="wrongcell'+(q.passage?" passcell":"")+(selected&&q.id===selected.id?" sel":"")+'" data-id="'+q.id+'"'
+          return '<button type="button" class="wrongcell'+passCellClass(passageLabel(q))+(selected&&q.id===selected.id?" sel":"")+'" data-id="'+q.id+'"'
             +' title="'+esc(tip)+'"'
             +' aria-label="Làm lại câu '+NUM[q.id]+" phần "+code
             +(chosen?", đã chọn sai đáp án "+chosen:"")
@@ -425,7 +443,7 @@ function pickerHtml(){
     const cls=i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"";
     const status=s.last==="correct"?"đã đúng":s.last==="wrong"?"đang sai":"chưa làm";
     const pl=passageLabel(BY[id]);
-    return '<button type="button" data-i="'+i+'" class="'+cls+(pl?" passcell":"")+'" aria-label="Tới câu '+(pl||(i+1))+", "+status+(s.flag?", câu khó":"")+(i===P.i?", đang làm":"")+'"'
+    return '<button type="button" data-i="'+i+'" class="'+cls+passCellClass(pl)+'" aria-label="Tới câu '+(pl||(i+1))+", "+status+(s.flag?", câu khó":"")+(i===P.i?", đang làm":"")+'"'
       +(i===P.i?' aria-current="true"':"")+">"+(pl||(i+1))+(s.flag?'<span class="fdot"></span>':"")+"</button>";
   }).join("");
   h+='</div></div><p class="small note">Bấm vào ô số để nhảy thẳng tới câu đó.</p></div></aside>';
@@ -437,7 +455,7 @@ function paintPicker(){
   grid.querySelectorAll("button").forEach(btn=>{
     const i=Number(btn.dataset.i), s=st(P.ids[i]);
     const pl=passageLabel(BY[P.ids[i]]);
-    btn.className=(i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"")+(pl?" passcell":"");
+    btn.className=(i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"")+passCellClass(pl);
     btn.innerHTML=(pl||(i+1))+(s.flag?'<span class="fdot"></span>':"");
   });
 }
@@ -515,7 +533,7 @@ window.searchView=function(){
     if(!needle){box.innerHTML='<p class="small">Nhập từ khóa trước nhé.</p>';return}
     const matches=QS.filter(q=>q.stem.toLowerCase().includes(needle)||q.options.some(o=>o.toLowerCase().includes(needle))||(q.passage||"").toLowerCase().includes(needle));
     box.innerHTML='<p class="small">Tìm thấy '+matches.length+" câu"+(matches.length>60?", hiện 60 câu đầu":"")+".</p>"
-      +matches.slice(0,60).map((q,i)=>'<button class="result" data-i="'+i+'"><span class="mono small">Type 1_'+q.section+" · "+esc(q.label)+'</span><br>'+esc(q.stem)+"</button>").join("");
+      +matches.slice(0,60).map((q,i)=>'<button class="result" data-i="'+i+'"><span class="mono small">Type 1_'+q.section+" · "+esc(displayLabel(q))+'</span><br>'+esc(q.stem)+"</button>").join("");
     box.querySelectorAll(".result").forEach(btn=>btn.onclick=()=>{
       P={title:"Kết quả tìm kiếm",ids:matches.slice(0,60).map(q=>q.id),i:Number(btn.dataset.i)};
       practice();
@@ -567,7 +585,7 @@ function mockRun(){
     +'<span class="small">Đã làm '+answered+"/"+M.ids.length+"</span></div>";
   h+='<div class="layout"><nav class="qnav" aria-label="Danh sách câu trong bài thi"><b class="qnav-title">Bảng chọn câu</b>'
     +'<span class="small" style="display:block">Tổng '+M.ids.length+" câu · đã làm "+answered+"</span>"
-    +'<div class="qgrid">'+M.ids.map((id,i)=>{const pl=M.passageCell&&M.passageCell[id];return '<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+(pl?" passcell":"")+'" aria-label="Tới câu '+(pl||(i+1))+(M.answers[id]?", đã trả lời":", chưa trả lời")+'">'+(pl||(i+1))+"</button>"}).join("")+"</div></nav>"
+    +'<div class="qgrid">'+M.ids.map((id,i)=>{const pl=M.passageCell&&M.passageCell[id];return '<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+passCellClass(pl)+'" aria-label="Tới câu '+(pl||(i+1))+(M.answers[id]?", đã trả lời":", chưa trả lời")+'">'+(pl||(i+1))+"</button>"}).join("")+"</div></nav>"
     +'<div class="maincol">';
   h+='<p class="mono small" style="margin-top:0">Câu '+(M.i+1)+"/"+M.ids.length
     +(M.passageOf&&M.passageOf[q.id]?' · <span class="badge passage-ok">★ '+M.passageOf[q.id]+"</span>":"")+"</p>";
@@ -613,6 +631,8 @@ function mockRun(){
   };
 }
 home();
+
+
 
 })(DATA);
 }catch(e){document.body.innerHTML='<p style="padding:24px;font-family:sans-serif">Không tải được dữ liệu câu hỏi. Hãy tải lại trang.</p>';}})();
