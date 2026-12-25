@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Docwise Type 1 – Học tiếng Anh</title>
 <style>
-:root{--bg:#eef2f6;--surface:#fff;--alt:#e3ebf2;--text:#12283d;--dim:#5b6b7c;--border:#d7e0e8;--accent:#0e2a47;--on-accent:#fff;--amber:#d97706;--amber-bg:#fef3c7;--good:#15803d;--good-bg:#dcfce7;--bad:#dc2626;--bad-bg:#fee2e2;--radius:14px}
-@media (prefers-color-scheme:dark){:root{--bg:#0b1622;--surface:#132435;--alt:#1b3049;--text:#e8f0f7;--dim:#9db2c4;--border:#27405a;--accent:#f59e0b;--on-accent:#1a1206;--amber:#fbbf24;--amber-bg:#3a2c07;--good:#4ade80;--good-bg:#0d2b18;--bad:#f87171;--bad-bg:#3a1212}}
+:root{--bg:#eef2f6;--surface:#fff;--alt:#e3ebf2;--text:#12283d;--dim:#5b6b7c;--border:#d7e0e8;--accent:#0e2a47;--on-accent:#fff;--amber:#d97706;--marked-current:#fbbf24;--amber-bg:#fef3c7;--good:#15803d;--good-bg:#dcfce7;--bad:#dc2626;--bad-bg:#fee2e2;--radius:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1622;--surface:#132435;--alt:#1b3049;--text:#e8f0f7;--dim:#9db2c4;--border:#27405a;--accent:#f59e0b;--on-accent:#1a1206;--amber:#fbbf24;--marked-current:#7c2d12;--amber-bg:#3a2c07;--good:#4ade80;--good-bg:#0d2b18;--bad:#f87171;--bad-bg:#3a1212}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .wrap{max-width:672px;margin:0 auto;padding:0 16px 40px}
 .wrap.wide{max-width:none;padding:0 12px 40px 6px}
@@ -65,7 +65,11 @@ h2{margin:28px 0 12px;font-size:18px}
 .passage{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-top:12px}
 .passage summary{padding:12px 16px;font-weight:700;cursor:pointer}
 .passage-title{font-weight:800;font-size:17px;letter-spacing:.1px}
-.passage div{border-top:1px solid var(--border);padding:12px 16px;max-height:42vh;overflow:auto;white-space:pre-wrap;line-height:1.6}
+.passage-title.marked{color:var(--amber)}
+.marked-text{color:var(--amber);font-weight:800}
+.marked-num{color:var(--amber)}
+.pickgrid button.cur .marked-num,.qgrid button.cur .marked-num,.grouprefs button.cur .marked-num{color:var(--marked-current);text-decoration:underline;text-underline-offset:3px}
+.passage div{border-top:1px solid var(--border);padding:12px 16px;height:clamp(180px,38dvh,420px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;white-space:pre-wrap;line-height:1.6}
 .qref{font-weight:800;color:var(--amber)}
 .stem{font-size:18px;line-height:1.55;font-weight:600;margin:16px 0 0}
 .opt{display:flex;gap:12px;width:100%;text-align:left;background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-top:10px;color:var(--text);line-height:1.5}
@@ -179,8 +183,10 @@ input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:
 .btn-confirm{border:0;background:var(--amber);color:#fff}
 .btn-confirm.danger{background:var(--bad)}
 .passage-block{margin-top:12px}
-.passage-block .passage div{max-height:46vh}
-.passage-questions{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.answer-panel{margin-top:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.answer-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 16px;border-bottom:1px solid var(--border)}
+.answer-head b{font-size:16px;font-weight:800}
+.passage-questions{display:flex;flex-direction:column;gap:14px;height:clamp(320px,56dvh,640px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:14px;background:var(--alt)}
 .passq{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;scroll-margin-top:12px}
 .passq.cur{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
 .passq .stem{margin-top:8px}
@@ -237,7 +243,7 @@ const PASSAGE_DISPLAY={};
   });
 }
 function passageSize(q){const pn=passageNumOf(q);return pn?(PASSAGE_GROUPS[q.section+"|"+pn]||[]).length:0}
-function passageEligible(q){const n=passageSize(q);return n>=5&&n<=10}
+function passageEligible(q){const n=passageSize(q);return n===5||n===10}
 function passageLabel(q){return (q&&PASSAGE_LABEL[q.id])||""}
 function displayLabel(q){return (q&&PASSAGE_DISPLAY[q.id])||(q?q.label:"")}
 function passCellClass(label){return label?" passcell"+(label.length>=5?" passcell-long":""):""}
@@ -351,11 +357,17 @@ function explHtml(q,chosen){
 window.speakCorrect=function(id){const q=BY[id];speak(correctSentence(q,EX[id]))};
 window.speakQ=function(id){const q=BY[id];speak(q.stem+" A. "+q.options[0]+". B. "+q.options[1]+". C. "+q.options[2])};
 function passageBadge(q){
+  // Chỉ đoạn đúng 5 hoặc đúng 10 câu mới đánh dấu, bằng tô chữ khác màu.
   const n=passageSize(q);
-  if(!n)return "";
-  if(n>=5&&n<=10)return ' <span class="badge passage-ok">★ Đoạn văn '+n+' câu · đủ điều kiện vào bài thi (5–10 câu)</span>';
-  if(n===2)return ' <span class="badge warn" style="font-size:12px;padding:2px 9px">Đoạn văn 2 câu · đúng nguyên bank gốc, ngoài cấu trúc thi 5–10 câu</span>';
-  return ' <span class="badge warn" style="font-size:12px;padding:2px 9px">Đoạn văn '+n+' câu · ngoài cấu trúc thi 5–10 câu</span>';
+  return (n===5||n===10)?' <span class="marked-text">Đoạn văn '+n+' câu</span>':"";
+}
+function markedNumHtml(q,rf){
+  const n=passageSize(q);
+  return (n===5||n===10)?'<span class="marked-num">'+rf+"</span>":rf;
+}
+function passageTitleHtml(q){
+  const n=passageSize(q), marked=(n===5||n===10);
+  return '<b class="passage-title'+(marked?" marked":"")+'">'+esc(passageTitleOf(q))+(marked?" · "+n+" câu":"")+"</b>";
 }
 function passageGroupOf(q){
   const pn=passageNumOf(q);
@@ -375,7 +387,7 @@ function passageBoxHtml(currentQ,keyText){
   const group=passageGroupOf(currentQ);
   const text=groupPassageText(group);
   if(!text)return "";
-  return '<details class="passage" open><summary><b class="passage-title">'+esc(passageTitleOf(currentQ))+'</b> <span class="small">· Type 1_'+currentQ.section+" · "+group.length+" câu — toàn bộ câu hỏi của đoạn ở ngay dưới, chọn đáp án tại từng câu</span></summary><div>"
+  return '<details class="passage" open><summary>'+passageTitleHtml(currentQ)+' <span class="small">· Type 1_'+currentQ.section+" · "+group.length+" câu — bảng nội dung đoạn văn, kéo trượt trong bảng này để đọc tiếp; phần trả lời ở bảng riêng ngay dưới</span></summary><div class=\"passage-scroll\" data-passage-key=\""+currentQ.section+"|"+passageNumOf(currentQ)+"\" aria-label=\"Bảng nội dung đoạn văn, kéo trượt để đọc tiếp\">"
     +hl(text,keyText||"")+"</div></details>";
 }
 function passQuestionHtml(q,chosen,showExpl,isCurrent){
@@ -383,22 +395,32 @@ function passQuestionHtml(q,chosen,showExpl,isCurrent){
     +questionHtml(q,chosen,showExpl,{noPassage:true,compact:true})
     +'<div class="passq-expl" id="expl-'+q.id+'">'+(showExpl?explHtml(q,chosen):"")+"</div></article>";
 }
+function answerPanelHtml(n,inner){
+  return '<section class="answer-panel" aria-label="Bảng phần trả lời, toàn bộ '+n+' câu hỏi của đoạn, kéo trượt để xem tiếp">'
+    +'<div class="answer-head"><b>Phần trả lời · '+n+' câu</b><span class="small">Bảng riêng, kéo trượt để xem tiếp từng câu — không cuộn theo bảng đoạn văn</span></div>'
+    +'<div class="passage-questions answer-scroll">'+inner+"</div></section>";
+}
 function passageBlockHtml(currentQ,chosenOf,showExplOf){
   const group=passageGroupOf(currentQ);
   const curEx=EX[currentQ.id];
   let h='<section class="passage-block" aria-label="Đoạn văn và toàn bộ '+group.length+' câu hỏi của đoạn">';
   h+='<div class="small"><span class="mono"><b>Type 1_'+currentQ.section+"</b></span> · Đoạn "+passageNumOf(currentQ)+" · "+group.length+" câu"
     +passageBadge(currentQ)
-    +'<span style="display:block;margin-top:4px">Đoạn văn và toàn bộ câu hỏi + phương án trả lời của đoạn nằm cùng khu vực này như trong bank gốc. Chọn đáp án ngay tại từng câu để chấm đúng/sai và xem diễn giải.</span></div>';
+    +'<span style="display:block;margin-top:4px">Nội dung đoạn văn ở bảng trên, toàn bộ câu hỏi + phương án trả lời ở bảng riêng ngay dưới; hai bảng kéo trượt độc lập, không cuộn theo nhau. Chọn đáp án ngay tại từng câu để chấm đúng/sai và xem diễn giải; bấm ô số ở bảng chọn câu để cuộn tới đúng câu trong bảng trả lời.</span></div>';
   h+=passageBoxHtml(currentQ,showExplOf(currentQ)&&curEx?curEx.keyText:"");
-  h+='<div class="passage-questions">'
-    +group.map(q=>passQuestionHtml(q,chosenOf(q),showExplOf(q),q.id===currentQ.id)).join("")
-    +"</div></section>";
+  h+=answerPanelHtml(group.length,group.map(q=>passQuestionHtml(q,chosenOf(q),showExplOf(q),q.id===currentQ.id)).join(""));
+  h+="</section>";
   return h;
 }
 function scrollToQuestion(id){
   const el=document.getElementById("pq-"+id);
-  if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+  if(!el)return;
+  const panel=el.closest(".answer-scroll");
+  if(panel){
+    panel.scrollTo({top:panel.scrollTop+el.getBoundingClientRect().top-panel.getBoundingClientRect().top-12,behavior:"smooth"});
+  }else{
+    el.scrollIntoView({behavior:"smooth",block:"start"});
+  }
 }
 function questionHtml(q,chosen,showExpl,opts){
   opts=opts||{};
@@ -407,7 +429,7 @@ function questionHtml(q,chosen,showExpl,opts){
     +(q.level===2?" · Level 2":"")+(st(q.id).seen?" · đã làm "+st(q.id).seen+" lần":"")
     +(opts.compact?"":passageBadge(q))
     +' <button class="pill" style="float:right" onclick="speakQ(\''+q.id+'\')">Nghe câu hỏi</button></div>';
-  if(q.passage&&!opts.noPassage)h+='<details class="passage" open><summary><b class="passage-title">'+esc(passageTitleOf(q))+'</b></summary><div>'+hl(q.passage,showExpl&&ex?ex.keyText:"")+"</div></details>";
+  if(q.passage&&!opts.noPassage)h+='<details class="passage" open><summary>'+passageTitleHtml(q)+' <span class="small">— bảng nội dung đoạn văn, kéo trượt để đọc tiếp</span></summary><div class="passage-scroll" data-passage-key="'+q.section+"|"+passageNumOf(q)+'" aria-label="Bảng nội dung đoạn văn, kéo trượt để đọc tiếp">'+hl(q.passage,showExpl&&ex?ex.keyText:"")+"</div></details>";
   h+='<p class="stem"><span class="qref">'+esc(refPrefix(q))+"</span>"+hl(q.stem,showExpl&&ex?ex.keyText:"")+"</p>";
   if(q.group)h+='<p class="small">'+esc(q.group)+"</p>";
   L.forEach((l,i)=>{
@@ -445,7 +467,7 @@ window.home=function(){
     h+='<div class="card sectioncard" style="margin-top:10px"><button class="section-main" onclick="learn('+sec+')"><span class="mono" style="color:var(--amber);font-weight:700">'+code+'</span> <b style="display:inline">'+name+'</b>'
       +'<span style="float:right" class="mono">'+sn+"/"+pool.length+'</span><div class="bar"><i style="width:'+(pool.length?sn/pool.length*100:0)+'%"></i></div>'
       +'<span>Đã thuộc '+mastered+" câu"+(wr?" · đang sai "+wr+" câu":"")
-      +(()=>{const gs=Object.values(PASSAGE_GROUPS).filter(v=>v[0].section===sec&&v.length>=5&&v.length<=10);return gs.length?" · ★ "+gs.length+" đoạn 5–10 câu đủ điều kiện thi":""})()
+      +(()=>{const gs=Object.values(PASSAGE_GROUPS).filter(v=>v[0].section===sec&&(v.length===5||v.length===10));return gs.length?' · <span class="marked-text">'+gs.length+" đoạn 5 hoặc 10 câu</span>":""})()
       +'</span></button><button class="resetbtn" onclick="resetSection('+sec+')" aria-label="Reset phần '+code+'">↺ Reset</button></div>';
   });
   h+='<section class="card" style="margin-top:28px"><p class="small" style="margin:0">Bank nạp được <b>'+QS.length+" câu</b> từ file Docwise Type 1 (5 phần Type 1_1–1_5, đã áp dụng trang Summary of Changes)."
@@ -468,7 +490,7 @@ function wrongDetailHtml(q){
     h+='<p class="small" style="margin:12px 0 0">Câu này thuộc đoạn văn '+passageNumOf(q)+" gồm "+group.length+" câu. Bấm Làm lại để mở đoạn văn kèm toàn bộ "+group.length+" câu hỏi và chọn đáp án ngay tại từng câu, hoặc bấm một ô ref dưới đây để nhảy tới câu đó trong đoạn.</p>"
       +passageBoxHtml(q,ex?ex.keyText:"")
       +'<div class="grouprefs" role="group" aria-label="Các câu trong đoạn văn '+passageNumOf(q)+'">'
-      +group.map(gq=>'<button type="button" class="groupcell'+(gq.id===q.id?" cur":"")+'" data-id="'+gq.id+'" aria-label="Làm lại '+esc(refText(gq))+' trong đoạn văn">'+refOf(gq)+"</button>").join("")
+      +group.map(gq=>'<button type="button" class="groupcell'+(gq.id===q.id?" cur":"")+'" data-id="'+gq.id+'" aria-label="Làm lại '+esc(refText(gq))+' trong đoạn văn">'+markedNumHtml(gq,refOf(gq))+"</button>").join("")
       +"</div>";
   }
   h+='<button class="primary" id="redoOne" data-id="'+q.id+'" style="margin-top:12px">Làm lại '+esc(refText(q))+(group&&group.length>1?" cùng cả đoạn văn":"")+"</button>";
@@ -481,7 +503,7 @@ window.wrongList=function(sec,selectedId){
   const pool=sec?all.filter(q=>q.section===sec):all;
   let selected=pool.find(q=>q.id===selectedId)||pool[0]||null;
   let h=topBar("Câu sai");
-  h+='<p class="small" style="line-height:1.6">Bảng ô số các câu đang sai, số trong ô là số ref đứng đầu câu hỏi (đoạn văn: số đoạn.số câu, ví dụ 4.2). Bấm một ô để làm lại ngay câu đó, hoặc làm lại lần lượt như một lượt học bổ sung. Di chuột hoặc chạm giữ vào ô để xem chi tiết ở dưới bảng. Trả lời đúng thì ô rời khỏi bảng, sai tiếp thì vẫn ở lại đây.</p>';
+  h+='<p class="small" style="line-height:1.6">Bảng ô số các câu đang sai, số trong ô là số ref đứng đầu câu hỏi (đoạn văn: số đoạn.số câu, ví dụ 4.2). Số màu cam là câu thuộc đoạn đúng 5 hoặc 10 câu, nền ô vẫn là màu câu sai. Bấm một ô để làm lại ngay câu đó, hoặc làm lại lần lượt như một lượt học bổ sung. Di chuột hoặc chạm giữ vào ô để xem chi tiết ở dưới bảng. Trả lời đúng thì ô rời khỏi bảng, sai tiếp thì vẫn ở lại đây.</p>';
   h+='<div class="filters" role="group" aria-label="Lọc câu sai theo phần">'
     +'<button class="chip'+(sec===0?" on":"")+'" data-sec="0">Tất cả ('+all.length+')</button>'
     +SECTIONS.map(([n,code])=>'<button class="chip'+(sec===n?" on":"")+'" data-sec="'+n+'">'+code+' ('+all.filter(q=>q.section===n).length+')</button>').join("")
@@ -510,7 +532,7 @@ window.wrongList=function(sec,selectedId){
             +(chosen?", đã chọn sai đáp án "+chosen:"")
             +(ex?", đáp án đúng "+ex.correct:"")
             +(st(q.id).flag?", câu khó":"")+'">'
-            +(passageLabel(q)||NUM[q.id])+(st(q.id).flag?'<span class="fdot"></span>':"")+"</button>";
+            +markedNumHtml(q,passageLabel(q)||NUM[q.id])+(st(q.id).flag?'<span class="fdot"></span>':"")+"</button>";
         }).join("")
         +"</div></section>";
     });
@@ -584,7 +606,8 @@ function pickerHtml(){
     +'<ul class="legend"><li><i style="background:var(--accent)"></i>Đang làm</li>'
     +'<li><i style="background:var(--good-bg);border-color:var(--good)"></i>Đã đúng</li>'
     +'<li><i style="background:var(--bad-bg);border-color:var(--bad)"></i>Đang sai</li>'
-    +'<li><i></i>Chưa làm</li><li><i class="dot"></i>Câu khó</li></ul>'
+    +'<li><i></i>Chưa làm</li><li><i class="dot"></i>Câu khó</li>'
+    +'<li><span class="marked-num" style="font-family:ui-monospace,monospace;font-weight:800">22.1</span> Số màu cam: đoạn đúng 5 hoặc 10 câu</li></ul>'
     +'<div class="pickscroll" id="pickScroll"><div class="pickgrid" id="pickGrid">';
   h+=P.ids.map((id,i)=>{
     const s=st(id);
@@ -592,9 +615,9 @@ function pickerHtml(){
     const status=s.last==="correct"?"đã đúng":s.last==="wrong"?"đang sai":"chưa làm";
     const rf=refOf(BY[id]);
     return '<button type="button" data-i="'+i+'" class="'+cls+passCellClass(rf)+'" aria-label="Tới '+refText(BY[id])+", "+status+(s.flag?", câu khó":"")+(i===P.i?", đang làm":"")+'"'
-      +(i===P.i?' aria-current="true"':"")+">"+rf+(s.flag?'<span class="fdot"></span>':"")+"</button>";
+      +(i===P.i?' aria-current="true"':"")+">"+markedNumHtml(BY[id],rf)+(s.flag?'<span class="fdot"></span>':"")+"</button>";
   }).join("");
-  h+='</div></div><p class="small note">Ô số là số ref đứng đầu câu hỏi. Bấm vào ô để nhảy thẳng tới câu đó.</p></div></aside>';
+  h+='</div></div><p class="small note">Ô số là số ref đứng đầu câu hỏi. Số màu cam là câu thuộc đoạn đúng 5 hoặc 10 câu; nền ô vẫn là màu trạng thái. Bấm vào ô để nhảy thẳng tới câu đó.</p></div></aside>';
   return h;
 }
 function paintPicker(){
@@ -604,7 +627,7 @@ function paintPicker(){
     const i=Number(btn.dataset.i), s=st(P.ids[i]);
     const rf=refOf(BY[P.ids[i]]);
     btn.className=(i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"")+passCellClass(rf);
-    btn.innerHTML=rf+(s.flag?'<span class="fdot"></span>':"");
+    btn.innerHTML=markedNumHtml(BY[P.ids[i]],rf)+(s.flag?'<span class="fdot"></span>':"");
   });
 }
 function practice(){
@@ -613,6 +636,9 @@ function practice(){
   if(!P.answered)P.answered={};
   const q=BY[P.ids[P.i]];
   const isPassage=passageNumOf(q)>0;
+  const prevPassage=document.querySelector(".passage-scroll");
+  const prevPassageKey=prevPassage?prevPassage.dataset.passageKey:null;
+  const prevPassageTop=prevPassage?prevPassage.scrollTop:0;
   let h=topBar(P.title);
   h+='<div style="display:flex;gap:12px;align-items:center;margin-top:8px"><div class="bar" style="flex:1;margin:0"><i style="width:'+((P.i+1)/P.ids.length*100)+'%"></i></div><span class="mono small">'+(P.i+1)+"/"+P.ids.length+"</span></div>";
   if(P.fromWrong)h+='<div style="margin-top:10px"><button class="pill" id="backWrong">← Danh sách câu sai</button></div>';
@@ -631,6 +657,8 @@ function practice(){
     +(isPassage?"":(P.answered[q.id]?explHtml(q,P.answered[q.id]):'<div class="expl-placeholder"><b>Diễn giải</b><br>Chọn một đáp án, phần dịch nghĩa, key cần nhớ, mẹo ghi nhớ và vì sao không chọn phương án kia sẽ hiện ở cột bên phải này.</div>'))
     +"</div></div>";
   app.innerHTML=h;
+  const newPassage=document.querySelector(".passage-scroll");
+  if(newPassage&&prevPassageKey&&newPassage.dataset.passageKey===prevPassageKey)newPassage.scrollTop=prevPassageTop;
   if(P.scrollToId){const targetId=P.scrollToId;P.scrollToId=null;window.setTimeout(()=>scrollToQuestion(targetId),30)}
   else window.scrollTo(0,0);
   const scrollPickerToCurrent=()=>{
@@ -788,15 +816,19 @@ window.mockExit=function(){
 function mockRun(){
   app.classList.add("wide");
   const q=BY[M.ids[M.i]], answered=Object.keys(M.answers).length;
+  const prevPassage=document.querySelector(".passage-scroll");
+  const prevPassageKey=prevPassage?prevPassage.dataset.passageKey:null;
+  const prevPassageTop=prevPassage?prevPassage.scrollTop:0;
   let h='<div class="top"><button class="pill" onclick="mockExit()">← Thoát</button>'
     +'<b class="mono" id="clock" title="Thời gian còn lại, tổng 125 phút">'+fmt(Math.max(0,125*60-Math.floor((Date.now()-M.start)/1000)))+'</b><span class="small">/ 125 phút</span><span class="sp" style="flex:1"></span>'
     +'<span class="small">Đã làm '+answered+"/"+M.ids.length+"</span></div>";
   h+='<div class="layout"><nav class="qnav" aria-label="Danh sách câu trong bài thi"><b class="qnav-title">Bảng chọn câu</b>'
     +'<span class="small" style="display:block">Tổng '+M.ids.length+" câu · đã làm "+answered+"</span>"
-    +'<div class="qgrid">'+M.ids.map((id,i)=>{const rf=refOf(BY[id]);return '<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+passCellClass(rf)+'" aria-label="Tới câu '+(i+1)+" trong đề, "+refText(BY[id])+(M.answers[id]?", đã trả lời":", chưa trả lời")+'">'+rf+"</button>"}).join("")+"</div></nav>"
+    +'<span class="small" style="display:block;margin-top:4px">Số màu cam: đoạn đúng 5 hoặc 10 câu</span>'
+    +'<div class="qgrid">'+M.ids.map((id,i)=>{const rf=refOf(BY[id]);return '<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+passCellClass(rf)+'" aria-label="Tới câu '+(i+1)+" trong đề, "+refText(BY[id])+(M.answers[id]?", đã trả lời":", chưa trả lời")+'">'+markedNumHtml(BY[id],rf)+"</button>"}).join("")+"</div></nav>"
     +'<div class="maincol">';
   h+='<p class="mono small" style="margin-top:0">Câu '+(M.i+1)+"/"+M.ids.length
-    +(M.passageOf&&M.passageOf[q.id]?' · <span class="badge passage-ok">★ '+M.passageOf[q.id]+"</span>":"")+"</p>";
+    +(M.passageOf&&M.passageOf[q.id]?' · <span class="marked-text">'+M.passageOf[q.id]+"</span>":"")+"</p>";
   const mockPassageIds=(M.passageOf&&M.passageOf[q.id])
     ? M.ids.filter(id=>M.passageOf[id]===M.passageOf[q.id])
     : null;
@@ -804,14 +836,13 @@ function mockRun(){
     const group=mockPassageIds.map(id=>BY[id]);
     h+='<section class="passage-block" aria-label="Đoạn văn thi thử và toàn bộ '+group.length+' câu hỏi của đoạn">'
       +'<div class="small"><b>'+esc(M.passageOf[q.id])+"</b> · Type 1_"+q.section+" · Đoạn "+passageNumOf(q)
-      +'<span style="display:block;margin-top:4px">Đoạn văn và toàn bộ câu hỏi + phương án trả lời của đoạn nằm cùng khu vực này. Chọn đáp án ngay tại từng câu; nộp bài mới chấm điểm.</span></div>'
+      +'<span style="display:block;margin-top:4px">Nội dung đoạn văn ở bảng trên, toàn bộ câu hỏi + phương án trả lời ở bảng riêng ngay dưới; hai bảng kéo trượt độc lập. Chọn đáp án ngay tại từng câu; nộp bài mới chấm điểm.</span></div>'
       +passageBoxHtml(q,"")
-      +'<div class="passage-questions">'
-      +group.map(gq=>'<article class="passq'+(gq.id===q.id?" cur":"")+'" id="pq-'+gq.id+'" data-qid="'+gq.id+'" aria-label="Câu '+(M.ids.indexOf(gq.id)+1)+' trong đề, '+esc(refText(gq))+'">'
+      +answerPanelHtml(group.length,group.map(gq=>'<article class="passq'+(gq.id===q.id?" cur":"")+'" id="pq-'+gq.id+'" data-qid="'+gq.id+'" aria-label="Câu '+(M.ids.indexOf(gq.id)+1)+' trong đề, '+esc(refText(gq))+'">'
           +'<p class="mono small" style="margin:0 0 4px">Câu '+(M.ids.indexOf(gq.id)+1)+"/"+M.ids.length+" · "+esc(M.passageOf[gq.id])+"</p>"
           +questionHtml(gq,M.answers[gq.id]||null,false,{noPassage:true,compact:true})
-          +"</article>").join("")
-      +"</div></section>";
+          +"</article>").join(""))
+      +"</section>";
   }else{
     h+='<div id="qbox">'+questionHtml(q,M.answers[q.id]||null,false)+"</div>";
   }
@@ -820,6 +851,8 @@ function mockRun(){
   h+='<button class="cta" id="submit">Nộp bài ('+answered+"/"+M.ids.length+" câu đã làm)</button>";
   h+="</div></div>";
   app.innerHTML=h;
+  const newPassage=document.querySelector(".passage-scroll");
+  if(newPassage&&prevPassageKey&&newPassage.dataset.passageKey===prevPassageKey)newPassage.scrollTop=prevPassageTop;
   if(M.scrollToId){const targetId=M.scrollToId;M.scrollToId=null;window.setTimeout(()=>scrollToQuestion(targetId),30)}
   else window.scrollTo(0,0);
   app.querySelectorAll(".opt").forEach(btn=>btn.onclick=()=>{
@@ -884,17 +917,15 @@ function mockWrongDetailHtml(r){
     ? M.results.filter(x=>M.passageOf[x.q.id]===M.passageOf[q.id])
     : null;
   if(groupResults&&groupResults.length>1){
-    h+='<p class="small" style="margin:12px 0 0">Đoạn văn này gồm '+groupResults.length+" câu trong bài thi. Toàn bộ câu hỏi của đoạn hiện cùng đoạn văn dưới đây, câu đang chọn được viền vàng.</p>"
+    h+='<p class="small" style="margin:12px 0 0">Đoạn văn này gồm '+groupResults.length+" câu trong bài thi. Bảng trên là nội dung đoạn văn, bảng dưới là phần trả lời gồm toàn bộ câu hỏi của đoạn; hai bảng kéo trượt độc lập, câu đang chọn được viền vàng.</p>"
       +passageBoxHtml(q,ex?ex.keyText:"")
-      +'<div class="passage-questions">'
-      +groupResults.map(x=>'<article class="passq'+(x.q.id===q.id?" cur":"")+'" id="pq-'+x.q.id+'">'
+      +answerPanelHtml(groupResults.length,groupResults.map(x=>'<article class="passq'+(x.q.id===q.id?" cur":"")+'" id="pq-'+x.q.id+'">'
           +'<p class="mono small" style="margin:0 0 4px">Câu '+(x.idx+1)+"/"+M.ids.length+" · "+esc(M.passageOf[x.q.id])
           +(x.ok?' · <span class="correctans">Đúng</span>':(x.chosen?' · <span class="chosenwrong">Đã chọn sai: '+x.chosen+"</span>":' · Bỏ trống'))
           +"</p>"
           +questionHtml(x.q,x.chosen,true,{noPassage:true,compact:true})
           +explHtml(x.q,x.chosen)
-          +"</article>").join("")
-      +"</div>";
+          +"</article>").join(""));
   }else{
     h+=questionHtml(q,r.chosen,true)+explHtml(q,r.chosen);
   }
@@ -918,7 +949,7 @@ window.mockResultView=function(){
   }else{
     rh+='<p class="small" style="line-height:1.6;margin-top:0">Tổng <b>'+wrongResults.length+" câu chưa đúng</b>: sai thật <b>"+wrongCount+" câu</b>"
       +(blankCount?" · bỏ trống <b>"+blankCount+" câu</b>":"")
-      +". Ô số là số ref đứng đầu câu hỏi (đoạn văn: số đoạn.số câu trong bank, ví dụ 4.2). Ô đỏ là câu chọn sai, ô viền vàng nét đứt là câu bỏ trống. Bấm một ô để xem lại đúng câu đó với đáp án đã chọn, đáp án đúng, dịch nghĩa, key và mẹo nhớ.</p>";
+      +". Ô số là số ref đứng đầu câu hỏi (đoạn văn: số đoạn.số câu trong bank, ví dụ 4.2). Ô đỏ là câu chọn sai, ô viền vàng nét đứt là câu bỏ trống; số màu cam là câu thuộc đoạn đúng 5 hoặc 10 câu. Bấm một ô để xem lại đúng câu đó với đáp án đã chọn, đáp án đúng, dịch nghĩa, key và mẹo nhớ.</p>";
     rh+='<button class="cta" id="redoMockWrong">Làm lại lần lượt '+wrongResults.length+" câu sai của bài thi"
       +(blankCount?" (gồm "+blankCount+" câu bỏ trống)":"")+"</button>";
     const groups=new Map();
@@ -943,7 +974,7 @@ window.mockResultView=function(){
             +' aria-label="Xem lại câu '+(r.idx+1)+" trong đề, "+esc(part.label)+", "+refText(q)
             +(r.chosen?", đã chọn sai đáp án "+r.chosen:", bỏ trống")
             +(ex?", đáp án đúng "+ex.correct:"")+'">'
-            +rf+(st(q.id).flag?'<span class="fdot"></span>':"")+"</button>";
+            +markedNumHtml(q,rf)+(st(q.id).flag?'<span class="fdot"></span>':"")+"</button>";
         }).join("")
         +"</div></section>";
     });
@@ -969,22 +1000,30 @@ window.mockResultView=function(){
       btn.classList.add("sel");
       box.innerHTML=mockWrongDetailHtml(r);
       box.scrollIntoView({behavior:"smooth",block:"start"});
+      window.setTimeout(()=>scrollToQuestion(r.q.id),60);
     };
   });
   const render=onlyWrong=>{
     const shown=results.filter(r=>!onlyWrong||!r.ok);
-    let lastPassageKey=null;
-    document.getElementById("review").innerHTML=shown.length?shown.map(r=>{
+    const chunks=[];
+    shown.forEach(r=>{
       const pkey=(M.passageOf&&M.passageOf[r.q.id])?M.passageOf[r.q.id]+"|"+r.q.section+"|"+passageNumOf(r.q):null;
-      let head="";
-      if(pkey&&pkey!==lastPassageKey){
-        head='<div class="small" style="margin-top:20px"><b>'+esc(M.passageOf[r.q.id])+"</b> · Type 1_"+r.q.section+" · Đoạn "+passageNumOf(r.q)+"</div>"
-          +passageBoxHtml(r.q,"");
+      const last=chunks[chunks.length-1];
+      if(pkey&&last&&last.pkey===pkey)last.items.push(r);
+      else chunks.push({pkey,items:[r]});
+    });
+    document.getElementById("review").innerHTML=shown.length?chunks.map(chunk=>{
+      const first=chunk.items[0];
+      if(chunk.pkey){
+        return '<div class="small" style="margin-top:20px"><b>'+esc(M.passageOf[first.q.id])+"</b> · Type 1_"+first.q.section+" · Đoạn "+passageNumOf(first.q)+" · "+chunk.items.length+" câu đang xem lại — bảng nội dung đoạn văn và bảng phần trả lời kéo trượt độc lập</div>"
+          +passageBoxHtml(first.q,"")
+          +answerPanelHtml(chunk.items.length,chunk.items.map(r=>'<article class="passq" id="review-pq-'+r.q.id+'">'
+            +questionHtml(r.q,r.chosen,true,{noPassage:true,compact:true})
+            +explHtml(r.q,r.chosen)+"</article>").join(""));
       }
-      lastPassageKey=pkey;
-      return head+'<article style="border-bottom:1px solid var(--border);padding:20px 0">'
-        +questionHtml(r.q,r.chosen,true,pkey?{noPassage:true,compact:true}:undefined)
-        +explHtml(r.q,r.chosen)+"</article>";
+      return '<article style="border-bottom:1px solid var(--border);padding:20px 0">'
+        +questionHtml(first.q,first.chosen,true)
+        +explHtml(first.q,first.chosen)+"</article>";
     }).join(""):'<p style="text-align:center;font-weight:700;color:var(--good)">Không sai câu nào. Rất tốt!</p>';
   };
   document.getElementById("onlyWrong").onclick=()=>render(true);
