@@ -45,6 +45,22 @@ input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:
 .qgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}
 .qgrid button{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:ui-monospace,monospace}
 .qgrid button.done{background:var(--alt)}.qgrid button.cur{background:var(--accent);color:var(--on-accent)}
+.picker{margin-top:24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+.picker>summary{padding:14px 16px;font-weight:700;cursor:pointer;list-style:none}
+.picker>summary::-webkit-details-marker{display:none}
+.picker .body{border-top:1px solid var(--border);padding:12px 16px 16px}
+.picker .jump{display:flex;gap:8px}
+.picker .jump input{flex:1;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:999px;padding:10px 16px;font:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 0;padding:0;list-style:none;color:var(--dim);font-size:12px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--border);vertical-align:-2px;margin-right:6px}
+.legend .dot{width:10px;height:10px;border-radius:50%;background:var(--amber);border:0}
+.pickscroll{position:relative;max-height:340px;overflow-y:auto;overscroll-behavior:contain;margin-top:12px;padding-right:4px}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.pickgrid button{position:relative;height:44px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:ui-monospace,monospace;font-weight:700;font-size:14px}
+.pickgrid button.ok{background:var(--good-bg);border-color:var(--good)}
+.pickgrid button.no{background:var(--bad-bg);border-color:var(--bad)}
+.pickgrid button.cur{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.pickgrid button .fdot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--amber)}
 .score{background:var(--accent);color:var(--on-accent);border-radius:var(--radius);padding:20px;text-align:center;margin-top:16px}
 </style>
 </head>
@@ -178,6 +194,37 @@ window.queue=function(mode){
   P={title:mode==="due"?"Ôn câu đến hạn":mode==="wrong"?"Ôn câu sai":"Câu khó đã đánh dấu",ids:pool.map(q=>q.id),i:0};
   practice();
 };
+function pickerHtml(){
+  const done=P.ids.filter(id=>st(id).seen>0).length;
+  const wrong=P.ids.filter(id=>st(id).last==="wrong").length;
+  let h='<details class="picker" id="picker" open><summary>Bảng chọn câu · tổng '+P.ids.length+" câu"
+    +'<span class="small" style="font-weight:400"> · đã làm '+done+(wrong?" · đang sai "+wrong:"")+" · bấm để thu gọn/mở ra</span></summary>"
+    +'<div class="body"><div class="jump"><input type="number" id="jumpNum" min="1" max="'+P.ids.length+'" inputmode="numeric" placeholder="Số câu 1–'+P.ids.length+'" aria-label="Nhảy tới số câu">'
+    +'<button class="primary" id="jumpBtn">Đi tới câu</button></div><p class="small" id="jumpErr" role="alert"></p>'
+    +'<ul class="legend"><li><i style="background:var(--accent)"></i>Đang làm</li>'
+    +'<li><i style="background:var(--good-bg);border-color:var(--good)"></i>Đã đúng</li>'
+    +'<li><i style="background:var(--bad-bg);border-color:var(--bad)"></i>Đang sai</li>'
+    +'<li><i></i>Chưa làm</li><li><i class="dot"></i>Câu khó</li></ul>'
+    +'<div class="pickscroll" id="pickScroll"><div class="pickgrid" id="pickGrid">';
+  h+=P.ids.map((id,i)=>{
+    const s=st(id);
+    const cls=i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"";
+    const status=s.last==="correct"?"đã đúng":s.last==="wrong"?"đang sai":"chưa làm";
+    return '<button type="button" data-i="'+i+'" class="'+cls+'" aria-label="Tới câu '+(i+1)+", "+status+(s.flag?", câu khó":"")+(i===P.i?", đang làm":"")+'"'
+      +(i===P.i?' aria-current="true"':"")+">"+(i+1)+(s.flag?'<span class="fdot"></span>':"")+"</button>";
+  }).join("");
+  h+='</div></div><p class="small">Bấm vào ô số để nhảy thẳng tới câu đó. Bảng cuộn riêng, không che câu hỏi.</p></div></details>';
+  return h;
+}
+function paintPicker(){
+  const grid=document.getElementById("pickGrid");
+  if(!grid)return;
+  grid.querySelectorAll("button").forEach(btn=>{
+    const i=Number(btn.dataset.i), s=st(P.ids[i]);
+    btn.className=i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"";
+    btn.innerHTML=(i+1)+(s.flag?'<span class="fdot"></span>':"");
+  });
+}
 function practice(){
   if(!P.ids.length){app.innerHTML=topBar(P.title)+'<p style="text-align:center" class="small">Chưa có câu nào ở mục này. Làm vài câu ở phần học trước nhé.</p>';return}
   const q=BY[P.ids[P.i]];
@@ -188,16 +235,36 @@ function practice(){
   h+='<div class="nav"><button class="pill" id="prev" '+(P.i===0?"disabled":"")+'>← Trước</button>'
     +'<button class="pill" id="flag">'+(st(q.id).flag?"Đã đánh dấu khó":"Đánh dấu câu khó")+'</button><span class="sp"></span>'
     +'<button class="primary" id="next" '+(P.i>=P.ids.length-1?"disabled":"")+">Câu tiếp →</button></div>";
+  h+=pickerHtml();
   app.innerHTML=h; window.scrollTo(0,0);
-  app.querySelectorAll(".opt").forEach(btn=>btn.onclick=()=>{
+  const pickScroll=document.getElementById("pickScroll");
+  const curCell=document.querySelector("#pickGrid button.cur");
+  if(pickScroll&&curCell)pickScroll.scrollTop=Math.max(0,curCell.offsetTop-pickScroll.clientHeight/2+curCell.clientHeight/2);
+  app.querySelectorAll("#qbox .opt").forEach(btn=>btn.onclick=()=>{
     const chosen=btn.dataset.letter;
     record(q,chosen);
     document.getElementById("qbox").innerHTML=questionHtml(q,chosen,true);
     document.getElementById("expl").innerHTML=explHtml(q,chosen);
+    paintPicker();
   });
   document.getElementById("prev").onclick=()=>{P.i--;practice()};
   document.getElementById("next").onclick=()=>{P.i++;practice()};
-  document.getElementById("flag").onclick=()=>{const s=st(q.id);s.flag=!s.flag;state[q.id]=s;save();practice()};
+  document.getElementById("flag").onclick=e=>{
+    const s=st(q.id);s.flag=!s.flag;state[q.id]=s;save();
+    e.currentTarget.textContent=s.flag?"Đã đánh dấu khó":"Đánh dấu câu khó";
+    paintPicker();
+  };
+  app.querySelectorAll("#pickGrid button").forEach(btn=>btn.onclick=()=>{P.i=Number(btn.dataset.i);practice()});
+  const jump=()=>{
+    const n=Number(document.getElementById("jumpNum").value);
+    if(!Number.isInteger(n)||n<1||n>P.ids.length){
+      document.getElementById("jumpErr").textContent="Nhập số câu từ 1 đến "+P.ids.length+".";
+      return;
+    }
+    P.i=n-1;practice();
+  };
+  document.getElementById("jumpBtn").onclick=jump;
+  document.getElementById("jumpNum").onkeydown=e=>{if(e.key==="Enter")jump()};
 }
 window.searchView=function(){
   app.innerHTML=topBar("Tìm câu hỏi")
