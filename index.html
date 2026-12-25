@@ -64,6 +64,7 @@ h2{margin:28px 0 12px;font-size:18px}
 .primary{background:var(--accent);color:var(--on-accent);border:0;border-radius:999px;padding:10px 20px;font-weight:700}
 .passage{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-top:12px}
 .passage summary{padding:12px 16px;font-weight:700;cursor:pointer}
+.passage-title{font-weight:800;font-size:17px;letter-spacing:.1px}
 .passage div{border-top:1px solid var(--border);padding:12px 16px;max-height:42vh;overflow:auto;white-space:pre-wrap;line-height:1.6}
 .qref{font-weight:800;color:var(--amber)}
 .stem{font-size:18px;line-height:1.55;font-weight:600;margin:16px 0 0}
@@ -168,6 +169,29 @@ input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:
 .section-main{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;color:var(--text);cursor:pointer;font:inherit}
 .reset-all{width:100%;margin-top:14px;border:1px solid var(--bad);background:var(--bad-bg);color:var(--bad);border-radius:999px;padding:12px;font-weight:800}
 .score{background:var(--accent);color:var(--on-accent);border-radius:var(--radius);padding:20px;text-align:center;margin-top:16px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(6,20,35,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:60}
+.modal{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:22px;max-width:440px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.modal h2{margin:0 0 10px;font-size:19px}
+.modal p{white-space:pre-line;line-height:1.6;color:var(--dim);margin:0}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.modal-actions button{flex:1;border-radius:999px;padding:13px;font-weight:800;font-size:15px}
+.btn-cancel{border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.btn-confirm{border:0;background:var(--amber);color:#fff}
+.btn-confirm.danger{background:var(--bad)}
+.passage-block{margin-top:12px}
+.passage-block .passage div{max-height:46vh}
+.passage-questions{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.passq{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;scroll-margin-top:12px}
+.passq.cur{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
+.passq .stem{margin-top:8px}
+.passq .expl{margin-top:12px}
+.grouprefs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.grouprefs button{height:36px;min-width:52px;padding:0 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:ui-monospace,monospace;font-weight:700}
+.grouprefs button.cur{background:var(--accent);color:var(--on-accent)}
+.practice-layout.passage-mode{grid-template-columns:auto minmax(0,1fr)}
+.practice-layout.passage-mode .explcol{display:none}
+@media (min-width:900px){.practice-layout.passage-mode{grid-template-columns:auto minmax(0,1fr)}}
+@media (max-width:899px){.practice-layout.passage-mode{grid-template-columns:auto minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -186,7 +210,7 @@ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
 const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
 const DATA=JSON.parse(await new Response(stream).text());
 (function(DATA){
-const QS = DATA.questions, EX = DATA.explanations;
+const QS = DATA.questions, EX = DATA.explanations, TITLES = DATA.passageTitles||{};
 const BY = {}; QS.forEach(q=>BY[q.id]=q);
 const SECTIONS=[[1,"Type 1_1","Ngữ pháp chung"],[2,"Type 1_2","Từ vựng – Thuật ngữ"],[3,"Type 1_3","Đoạn văn Kỹ thuật"],[4,"Type 1_4","Đoạn văn Luật và Quy trình"],[5,"Type 1_5","Writing"]];
 const L=["A","B","C"];
@@ -228,14 +252,28 @@ window.resetSection=function(sec){
   const info=SECTIONS.find(x=>x[0]===sec); if(!info)return;
   const pool=QS.filter(q=>q.section===sec);
   const done=pool.filter(q=>st(q.id).seen>0||st(q.id).flag).length;
-  if(!confirm("Reset phần "+info[1]+" · "+info[2]+"?\n\nSẽ xóa tiến độ, câu sai, câu khó và lịch ôn của "+done+" câu đã học trong phần này. Các phần khác giữ nguyên."))return;
-  pool.forEach(q=>delete state[q.id]); save();
-  if(P&&P.sec===sec)practice(); else home();
+  showConfirm({
+    title:"Reset phần "+info[1]+" · "+info[2]+"?",
+    message:"Sẽ xóa tiến độ, câu sai, câu khó và lịch ôn của "+done+" câu đã học trong phần này. Các phần khác giữ nguyên.",
+    confirmText:"Reset phần này",
+    cancelText:"Hủy",
+    danger:true,
+    onConfirm:()=>{
+      pool.forEach(q=>delete state[q.id]); save();
+      if(typeof P!=="undefined"&&P&&P.sec===sec)practice(); else home();
+    }
+  });
 };
 window.resetAll=function(){
   const done=QS.filter(q=>st(q.id).seen>0||st(q.id).flag).length;
-  if(!confirm("Reset TOÀN BỘ nội dung học?\n\nSẽ xóa tiến độ, câu sai, câu khó và lịch ôn của "+done+" câu ở cả 5 phần. Không khôi phục được."))return;
-  state={}; save(); home();
+  showConfirm({
+    title:"Reset TOÀN BỘ nội dung học?",
+    message:"Sẽ xóa tiến độ, câu sai, câu khó và lịch ôn của "+done+" câu ở cả 5 phần. Không khôi phục được.",
+    confirmText:"Reset toàn bộ",
+    cancelText:"Hủy",
+    danger:true,
+    onConfirm:()=>{state={}; save(); home();}
+  });
 };
 function record(q,chosen){
   const ex=EX[q.id]; if(!ex)return;
@@ -246,6 +284,38 @@ function record(q,chosen){
 }
 const app=document.getElementById("app");
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+// Hộp xác nhận tùy chỉnh trong trang — không dùng confirm()/alert() gốc vì
+// trình duyệt trong app tự đóng/hủy hộp gốc, bấm không nộp/thoát được bài.
+window.closeConfirm=function(){
+  const m=document.getElementById("confirmModal");
+  if(m)m.remove();
+  document.removeEventListener("keydown",confirmKeyHandler,true);
+};
+function confirmKeyHandler(e){
+  if(e.key==="Escape"){e.preventDefault();closeConfirm()}
+}
+window.showConfirm=function(opts){
+  closeConfirm();
+  const backdrop=document.createElement("div");
+  backdrop.id="confirmModal";
+  backdrop.className="modal-backdrop";
+  backdrop.setAttribute("role","dialog");
+  backdrop.setAttribute("aria-modal","true");
+  backdrop.setAttribute("aria-label",opts.title||"Xác nhận");
+  backdrop.innerHTML='<div class="modal"><h2>'+esc(opts.title||"Xác nhận")+"</h2><p>"+esc(opts.message||"")+"</p>"
+    +'<div class="modal-actions"><button type="button" class="btn-cancel" id="confirmCancel">'+esc(opts.cancelText||"Hủy")+"</button>"
+    +'<button type="button" class="btn-confirm'+(opts.danger?" danger":"")+'" id="confirmOk">'+esc(opts.confirmText||"Xác nhận")+"</button></div></div>";
+  document.body.appendChild(backdrop);
+  document.addEventListener("keydown",confirmKeyHandler,true);
+  backdrop.addEventListener("click",e=>{if(e.target===backdrop)closeConfirm()});
+  document.getElementById("confirmCancel").onclick=()=>closeConfirm();
+  document.getElementById("confirmOk").onclick=()=>{
+    closeConfirm();
+    if(opts.onConfirm)opts.onConfirm();
+  };
+  const focusBtn=document.getElementById(opts.danger?"confirmCancel":"confirmOk");
+  if(focusBtn)focusBtn.focus();
+};
 function hl(text,key){
   if(!key||key.trim().length<2)return esc(text);
   const i=text.toLowerCase().indexOf(key.trim().toLowerCase());
@@ -259,7 +329,7 @@ function correctSentence(q,ex){
   if(q.options[0]==="TRUE")return q.stem;
   return q.stem+" "+c;
 }
-function sourceNote(s){return s==="printed"?"Đáp án theo dấu X in sẵn trong bank.":s==="summary"?"Đáp án theo trang Summary of Changes của bank.":""}
+function sourceNote(s){return s==="printed"?"Đáp án theo dấu X tô vàng in sẵn trong bank.":s==="summary"?"Đáp án theo trang Summary of Changes của bank (khớp phần tô vàng).":s==="highlighted"?"Đáp án theo phần tô vàng trong PDF gốc.":"Đáp án do Muse suy ra (câu này không có phần tô vàng rõ ràng trong PDF)."}
 function explHtml(q,chosen){
   const ex=EX[q.id]; if(!ex)return '<section class="expl"><p>Câu này chưa có giải thích.</p></section>';
   const ok=chosen===ex.correct;
@@ -280,13 +350,64 @@ function explHtml(q,chosen){
 }
 window.speakCorrect=function(id){const q=BY[id];speak(correctSentence(q,EX[id]))};
 window.speakQ=function(id){const q=BY[id];speak(q.stem+" A. "+q.options[0]+". B. "+q.options[1]+". C. "+q.options[2])};
-function questionHtml(q,chosen,showExpl){
+function passageBadge(q){
+  const n=passageSize(q);
+  if(!n)return "";
+  if(n>=5&&n<=10)return ' <span class="badge passage-ok">★ Đoạn văn '+n+' câu · đủ điều kiện vào bài thi (5–10 câu)</span>';
+  if(n===2)return ' <span class="badge warn" style="font-size:12px;padding:2px 9px">Đoạn văn 2 câu · đúng nguyên bank gốc, ngoài cấu trúc thi 5–10 câu</span>';
+  return ' <span class="badge warn" style="font-size:12px;padding:2px 9px">Đoạn văn '+n+' câu · ngoài cấu trúc thi 5–10 câu</span>';
+}
+function passageGroupOf(q){
+  const pn=passageNumOf(q);
+  return pn?(PASSAGE_GROUPS[q.section+"|"+pn]||[q]):[q];
+}
+function passageTitleOf(q){
+  const pn=passageNumOf(q);
+  const t=pn&&TITLES[q.section]?TITLES[q.section][pn]:"";
+  return pn?("Đoạn văn "+pn+(t?": "+t:"")):"Đoạn văn";
+}
+function groupPassageText(group){
+  let best="";
+  group.forEach(q=>{if(q.passage&&q.passage.length>best.length)best=q.passage});
+  return best;
+}
+function passageBoxHtml(currentQ,keyText){
+  const group=passageGroupOf(currentQ);
+  const text=groupPassageText(group);
+  if(!text)return "";
+  return '<details class="passage" open><summary><b class="passage-title">'+esc(passageTitleOf(currentQ))+'</b> <span class="small">· Type 1_'+currentQ.section+" · "+group.length+" câu — toàn bộ câu hỏi của đoạn ở ngay dưới, chọn đáp án tại từng câu</span></summary><div>"
+    +hl(text,keyText||"")+"</div></details>";
+}
+function passQuestionHtml(q,chosen,showExpl,isCurrent){
+  return '<article class="passq'+(isCurrent?" cur":"")+'" id="pq-'+q.id+'" data-qid="'+q.id+'" aria-label="Câu '+esc(refText(q))+'">'
+    +questionHtml(q,chosen,showExpl,{noPassage:true,compact:true})
+    +'<div class="passq-expl" id="expl-'+q.id+'">'+(showExpl?explHtml(q,chosen):"")+"</div></article>";
+}
+function passageBlockHtml(currentQ,chosenOf,showExplOf){
+  const group=passageGroupOf(currentQ);
+  const curEx=EX[currentQ.id];
+  let h='<section class="passage-block" aria-label="Đoạn văn và toàn bộ '+group.length+' câu hỏi của đoạn">';
+  h+='<div class="small"><span class="mono"><b>Type 1_'+currentQ.section+"</b></span> · Đoạn "+passageNumOf(currentQ)+" · "+group.length+" câu"
+    +passageBadge(currentQ)
+    +'<span style="display:block;margin-top:4px">Đoạn văn và toàn bộ câu hỏi + phương án trả lời của đoạn nằm cùng khu vực này như trong bank gốc. Chọn đáp án ngay tại từng câu để chấm đúng/sai và xem diễn giải.</span></div>';
+  h+=passageBoxHtml(currentQ,showExplOf(currentQ)&&curEx?curEx.keyText:"");
+  h+='<div class="passage-questions">'
+    +group.map(q=>passQuestionHtml(q,chosenOf(q),showExplOf(q),q.id===currentQ.id)).join("")
+    +"</div></section>";
+  return h;
+}
+function scrollToQuestion(id){
+  const el=document.getElementById("pq-"+id);
+  if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function questionHtml(q,chosen,showExpl,opts){
+  opts=opts||{};
   const ex=EX[q.id];
   let h='<div class="small"><span class="mono"><b>Type 1_'+q.section+"</b></span> · "+esc(displayLabel(q))
     +(q.level===2?" · Level 2":"")+(st(q.id).seen?" · đã làm "+st(q.id).seen+" lần":"")
-    +(passageEligible(q)?' <span class="badge passage-ok">★ Đoạn văn '+passageSize(q)+' câu · đủ điều kiện vào bài thi (5–10 câu)</span>':(q.passage?' <span class="badge warn" style="font-size:12px;padding:2px 9px">Đoạn văn '+passageSize(q)+' câu · ngoài cấu trúc thi 5–10 câu</span>':""))
+    +(opts.compact?"":passageBadge(q))
     +' <button class="pill" style="float:right" onclick="speakQ(\''+q.id+'\')">Nghe câu hỏi</button></div>';
-  if(q.passage)h+='<details class="passage" open><summary>Đoạn văn</summary><div>'+hl(q.passage,showExpl&&ex?ex.keyText:"")+"</div></details>";
+  if(q.passage&&!opts.noPassage)h+='<details class="passage" open><summary><b class="passage-title">'+esc(passageTitleOf(q))+'</b></summary><div>'+hl(q.passage,showExpl&&ex?ex.keyText:"")+"</div></details>";
   h+='<p class="stem"><span class="qref">'+esc(refPrefix(q))+"</span>"+hl(q.stem,showExpl&&ex?ex.keyText:"")+"</p>";
   if(q.group)h+='<p class="small">'+esc(q.group)+"</p>";
   L.forEach((l,i)=>{
@@ -294,7 +415,7 @@ function questionHtml(q,chosen,showExpl){
     if(showExpl&&ex&&ex.correct===l)cls+=" right";
     else if(showExpl&&chosen===l)cls+=" wrong";
     else if(chosen===l)cls+=" sel";
-    h+='<button class="'+cls+'" data-letter="'+l+'"><b class="mono">'+l+'.</b><span>'+esc(q.options[i])+"</span></button>";
+    h+='<button class="'+cls+'" data-qid="'+q.id+'" data-letter="'+l+'" aria-label="Phương án '+l+' của '+esc(refText(q))+': '+esc(q.options[i])+'"><b class="mono">'+l+'.</b><span>'+esc(q.options[i])+"</span></button>";
   });
   return h;
 }
@@ -329,18 +450,28 @@ window.home=function(){
   });
   h+='<section class="card" style="margin-top:28px"><p class="small" style="margin:0">Bank nạp được <b>'+QS.length+" câu</b> từ file Docwise Type 1 (5 phần Type 1_1–1_5, đã áp dụng trang Summary of Changes)."
     +(DATA.droppedCount?" Có "+DATA.droppedCount+" câu trong PDF in thiếu nhãn A/B/C nên không nạp được.":"")
-    +" Tiến độ học lưu ngay trên trình duyệt này.</p></section>";
+    +" Đáp án đúng lấy theo phần tô vàng trong PDF gốc (2.018/2.021 câu có tô vàng; gồm dấu X ở câu TRUE/FALSE/NOT GIVEN), đã đối chiếu trang Summary of Changes. Tiến độ học lưu ngay trên trình duyệt này.</p></section>";
   app.innerHTML=h; window.scrollTo(0,0);
 };
 function wrongDetailHtml(q){
   const ex=EX[q.id], chosen=st(q.id).chosen;
-  return '<span class="mono small"><b>'+esc(refText(q))+"</b> · "+esc(displayLabel(q))+"</span>"
+  const group=passageNumOf(q)?passageGroupOf(q):null;
+  let h='<span class="mono small"><b>'+esc(refText(q))+"</b> · "+esc(displayLabel(q))+"</span>"
     +'<span class="stemsum"><span class="qref">'+esc(refPrefix(q))+"</span>"+esc(q.stem)+"</span>"
     +'<span class="small" style="display:block;margin-top:6px">Đã chọn sai: '
     +(chosen?'<span class="chosenwrong">'+chosen+". "+esc(q.options[L.indexOf(chosen)])+"</span>"
             :"<i>chưa ghi lại (làm trước bản cập nhật này)</i>")
     +(ex?' · Đáp án đúng: <span class="correctans">'+ex.correct+". "+esc(q.options[L.indexOf(ex.correct)])+"</span>":"")
-    +'</span><button class="primary" id="redoOne" data-id="'+q.id+'" style="margin-top:12px">Làm lại '+esc(refText(q))+"</button>";
+    +"</span>";
+  if(group&&group.length>1){
+    h+='<p class="small" style="margin:12px 0 0">Câu này thuộc đoạn văn '+passageNumOf(q)+" gồm "+group.length+" câu. Bấm Làm lại để mở đoạn văn kèm toàn bộ "+group.length+" câu hỏi và chọn đáp án ngay tại từng câu, hoặc bấm một ô ref dưới đây để nhảy tới câu đó trong đoạn.</p>"
+      +passageBoxHtml(q,ex?ex.keyText:"")
+      +'<div class="grouprefs" role="group" aria-label="Các câu trong đoạn văn '+passageNumOf(q)+'">'
+      +group.map(gq=>'<button type="button" class="groupcell'+(gq.id===q.id?" cur":"")+'" data-id="'+gq.id+'" aria-label="Làm lại '+esc(refText(gq))+' trong đoạn văn">'+refOf(gq)+"</button>").join("")
+      +"</div>";
+  }
+  h+='<button class="primary" id="redoOne" data-id="'+q.id+'" style="margin-top:12px">Làm lại '+esc(refText(q))+(group&&group.length>1?" cùng cả đoạn văn":"")+"</button>";
+  return h;
 }
 window.wrongList=function(sec,selectedId){
   sec=sec||0;
@@ -393,12 +524,19 @@ window.wrongList=function(sec,selectedId){
     practice();
   };
   function openOne(id){
-    P={title:"Làm lại câu sai",ids:[id],i:0,fromWrong:true,wrongFilter:sec};
+    const q=BY[id];
+    const group=q&&passageNumOf(q)?passageGroupOf(q):null;
+    if(group&&group.length>1){
+      P={title:"Làm lại câu sai · Đoạn "+passageNumOf(q),ids:group.map(gq=>gq.id),i:Math.max(0,group.findIndex(gq=>gq.id===id)),fromWrong:true,wrongFilter:sec,scrollToId:id};
+    }else{
+      P={title:"Làm lại câu sai",ids:[id],i:0,fromWrong:true,wrongFilter:sec};
+    }
     practice();
   }
   function bindDetail(){
     const b=document.getElementById("redoOne");
     if(b)b.onclick=()=>openOne(b.dataset.id);
+    app.querySelectorAll(".groupcell").forEach(btn=>btn.onclick=()=>openOne(btn.dataset.id));
   }
   bindDetail();
   app.querySelectorAll(".wrongcell").forEach(btn=>{
@@ -471,21 +609,29 @@ function paintPicker(){
 function practice(){
   if(!P.ids.length){app.classList.remove("wide");app.innerHTML=topBar(P.title)+'<p style="text-align:center" class="small">Chưa có câu nào ở mục này. Làm vài câu ở phần học trước nhé.</p>';return}
   app.classList.add("wide");
+  if(!P.answered)P.answered={};
   const q=BY[P.ids[P.i]];
+  const isPassage=passageNumOf(q)>0;
   let h=topBar(P.title);
   h+='<div style="display:flex;gap:12px;align-items:center;margin-top:8px"><div class="bar" style="flex:1;margin:0"><i style="width:'+((P.i+1)/P.ids.length*100)+'%"></i></div><span class="mono small">'+(P.i+1)+"/"+P.ids.length+"</span></div>";
   if(P.fromWrong)h+='<div style="margin-top:10px"><button class="pill" id="backWrong">← Danh sách câu sai</button></div>';
   if(P.fromMock)h+='<div style="margin-top:10px"><button class="pill" id="backMock">← Bảng tổng hợp câu sai bài thi</button></div>';
-  h+='<div class="layout practice-layout">'+pickerHtml()+'<div class="maincol">';
-  h+='<div id="qbox">'+questionHtml(q,null,false)+"</div>";
+  h+='<div class="layout practice-layout'+(isPassage?" passage-mode":"")+'">'+pickerHtml()+'<div class="maincol">';
+  h+='<div id="qbox">'+(isPassage
+    ? passageBlockHtml(q,gq=>P.answered[gq.id]||null,gq=>Boolean(P.answered[gq.id]))
+    : questionHtml(q,P.answered[q.id]||null,Boolean(P.answered[q.id])))+"</div>";
   h+='<div class="nav"><button class="pill" id="prev" '+(P.i===0?"disabled":"")+'>← Trước</button>'
     +'<button class="pill" id="flag">'+(st(q.id).flag?"Đã đánh dấu khó":"Đánh dấu câu khó")+'</button>'
     +(P.fromWrong?'<button class="pill" id="backWrong2">Danh sách câu sai</button>':"")
     +(P.fromMock?'<button class="pill" id="backMock2">Bảng câu sai bài thi</button>':"")
     +(P.sec?'<button class="resetbtn" onclick="resetSection('+P.sec+')">↺ Reset phần này</button>':"")+'<span class="sp"></span>'
     +'<button class="primary" id="next" '+(P.i>=P.ids.length-1?"disabled":"")+">Câu tiếp →</button></div>";
-  h+='</div><div class="explcol" id="expl"><div class="expl-placeholder"><b>Diễn giải</b><br>Chọn một đáp án, phần dịch nghĩa, key cần nhớ, mẹo ghi nhớ và vì sao không chọn phương án kia sẽ hiện ở cột bên phải này.</div></div></div>';
-  app.innerHTML=h; window.scrollTo(0,0);
+  h+='</div><div class="explcol" id="expl">'
+    +(isPassage?"":(P.answered[q.id]?explHtml(q,P.answered[q.id]):'<div class="expl-placeholder"><b>Diễn giải</b><br>Chọn một đáp án, phần dịch nghĩa, key cần nhớ, mẹo ghi nhớ và vì sao không chọn phương án kia sẽ hiện ở cột bên phải này.</div>'))
+    +"</div></div>";
+  app.innerHTML=h;
+  if(P.scrollToId){const targetId=P.scrollToId;P.scrollToId=null;window.setTimeout(()=>scrollToQuestion(targetId),30)}
+  else window.scrollTo(0,0);
   const scrollPickerToCurrent=()=>{
     const pickScroll=document.getElementById("pickScroll");
     const curCell=document.querySelector("#pickGrid button.cur");
@@ -501,22 +647,58 @@ function practice(){
     scrollPickerToCurrent();
   };
   app.querySelectorAll("#qbox .opt").forEach(btn=>btn.onclick=()=>{
+    const gq=BY[btn.dataset.qid]||q;
     const chosen=btn.dataset.letter;
-    record(q,chosen);
-    document.getElementById("qbox").innerHTML=questionHtml(q,chosen,true);
-    document.getElementById("expl").innerHTML=explHtml(q,chosen);
+    const firstTry=!P.answered[gq.id];
+    P.answered[gq.id]=chosen;
+    if(firstTry)record(gq,chosen);
+    if(isPassage){
+      const article=document.getElementById("pq-"+gq.id);
+      if(article){
+        const wasCurrent=article.classList.contains("cur");
+        article.outerHTML=passQuestionHtml(gq,chosen,true,wasCurrent);
+        const fresh=document.getElementById("pq-"+gq.id);
+        if(fresh)fresh.querySelectorAll(".opt").forEach(b2=>b2.onclick=()=>btn.onclick&&practiceAnswerPassage(b2));
+      }
+    }else{
+      document.getElementById("qbox").innerHTML=questionHtml(gq,chosen,true);
+      document.getElementById("expl").innerHTML=explHtml(gq,chosen);
+      app.querySelectorAll("#qbox .opt").forEach(b2=>b2.onclick=()=>{
+        const c2=b2.dataset.letter;
+        if(!P.answered[gq.id])record(gq,c2);
+        P.answered[gq.id]=c2;
+        document.getElementById("qbox").innerHTML=questionHtml(gq,c2,true);
+        document.getElementById("expl").innerHTML=explHtml(gq,c2);
+        paintPicker();
+      });
+    }
     paintPicker();
   });
+  function practiceAnswerPassage(btn){
+    const gq=BY[btn.dataset.qid];
+    if(!gq)return;
+    const chosen=btn.dataset.letter;
+    if(!P.answered[gq.id])record(gq,chosen);
+    P.answered[gq.id]=chosen;
+    const article=document.getElementById("pq-"+gq.id);
+    if(article){
+      const wasCurrent=article.classList.contains("cur");
+      article.outerHTML=passQuestionHtml(gq,chosen,true,wasCurrent);
+      const fresh=document.getElementById("pq-"+gq.id);
+      if(fresh)fresh.querySelectorAll(".opt").forEach(b2=>b2.onclick=()=>practiceAnswerPassage(b2));
+    }
+    paintPicker();
+  }
   ["backWrong","backWrong2"].forEach(id=>{const b=document.getElementById(id);if(b)b.onclick=()=>wrongList(P.wrongFilter||0)});
   ["backMock","backMock2"].forEach(id=>{const b=document.getElementById(id);if(b)b.onclick=()=>mockResultView()});
-  document.getElementById("prev").onclick=()=>{P.i--;practice()};
-  document.getElementById("next").onclick=()=>{P.i++;practice()};
+  document.getElementById("prev").onclick=()=>{P.i--;P.scrollToId=P.ids[P.i];practice()};
+  document.getElementById("next").onclick=()=>{P.i++;P.scrollToId=P.ids[P.i];practice()};
   document.getElementById("flag").onclick=e=>{
     const s=st(q.id);s.flag=!s.flag;state[q.id]=s;save();
     e.currentTarget.textContent=s.flag?"Đã đánh dấu khó":"Đánh dấu câu khó";
     paintPicker();
   };
-  app.querySelectorAll("#pickGrid button").forEach(btn=>btn.onclick=()=>{P.i=Number(btn.dataset.i);practice()});
+  app.querySelectorAll("#pickGrid button").forEach(btn=>btn.onclick=()=>{P.i=Number(btn.dataset.i);P.scrollToId=P.ids[P.i];practice()});
   const jump=()=>{
     const raw=document.getElementById("jumpNum").value.trim();
     let sec=P.sec||0, ref=raw;
@@ -530,7 +712,7 @@ function practice(){
       document.getElementById("jumpErr").textContent="Không có Ref "+raw+" trong danh sách này. Nhập Ref như 300 hoặc 4.2; học tất cả thì nhập kèm phần, ví dụ 1_2:300 hoặc 1_4:4.2.";
       return;
     }
-    P.i=target.i;practice();
+    P.i=target.i;P.scrollToId=P.ids[P.i];practice();
   };
   document.getElementById("jumpBtn").onclick=jump;
   document.getElementById("jumpNum").onkeydown=e=>{if(e.key==="Enter")jump()};
@@ -590,10 +772,22 @@ window.mockStart=function(){
   },1000);
 };
 function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+window.mockExit=function(){
+  if(!M||M.results){home();return}
+  const answered=Object.keys(M.answers).length;
+  showConfirm({
+    title:"Thoát bài thi?",
+    message:"Bài thi đang làm ("+answered+"/"+M.ids.length+" câu đã chọn) sẽ bị hủy, không chấm điểm và không lưu vào tiến độ.",
+    confirmText:"Thoát bài thi",
+    cancelText:"Làm tiếp",
+    danger:true,
+    onConfirm:()=>{clearInterval(M.timer);home();}
+  });
+};
 function mockRun(){
   app.classList.add("wide");
   const q=BY[M.ids[M.i]], answered=Object.keys(M.answers).length;
-  let h='<div class="top"><button class="pill" onclick="clearInterval(M.timer);home()">← Thoát</button>'
+  let h='<div class="top"><button class="pill" onclick="mockExit()">← Thoát</button>'
     +'<b class="mono" id="clock" title="Thời gian còn lại, tổng 125 phút">'+fmt(Math.max(0,125*60-Math.floor((Date.now()-M.start)/1000)))+'</b><span class="small">/ 125 phút</span><span class="sp" style="flex:1"></span>'
     +'<span class="small">Đã làm '+answered+"/"+M.ids.length+"</span></div>";
   h+='<div class="layout"><nav class="qnav" aria-label="Danh sách câu trong bài thi"><b class="qnav-title">Bảng chọn câu</b>'
@@ -602,19 +796,45 @@ function mockRun(){
     +'<div class="maincol">';
   h+='<p class="mono small" style="margin-top:0">Câu '+(M.i+1)+"/"+M.ids.length
     +(M.passageOf&&M.passageOf[q.id]?' · <span class="badge passage-ok">★ '+M.passageOf[q.id]+"</span>":"")+"</p>";
-  h+='<div id="qbox">'+questionHtml(q,M.answers[q.id]||null,false)+"</div>";
+  const mockPassageIds=(M.passageOf&&M.passageOf[q.id])
+    ? M.ids.filter(id=>M.passageOf[id]===M.passageOf[q.id])
+    : null;
+  if(mockPassageIds&&mockPassageIds.length>1){
+    const group=mockPassageIds.map(id=>BY[id]);
+    h+='<section class="passage-block" aria-label="Đoạn văn thi thử và toàn bộ '+group.length+' câu hỏi của đoạn">'
+      +'<div class="small"><b>'+esc(M.passageOf[q.id])+"</b> · Type 1_"+q.section+" · Đoạn "+passageNumOf(q)
+      +'<span style="display:block;margin-top:4px">Đoạn văn và toàn bộ câu hỏi + phương án trả lời của đoạn nằm cùng khu vực này. Chọn đáp án ngay tại từng câu; nộp bài mới chấm điểm.</span></div>'
+      +passageBoxHtml(q,"")
+      +'<div class="passage-questions">'
+      +group.map(gq=>'<article class="passq'+(gq.id===q.id?" cur":"")+'" id="pq-'+gq.id+'" data-qid="'+gq.id+'" aria-label="Câu '+(M.ids.indexOf(gq.id)+1)+' trong đề, '+esc(refText(gq))+'">'
+          +'<p class="mono small" style="margin:0 0 4px">Câu '+(M.ids.indexOf(gq.id)+1)+"/"+M.ids.length+" · "+esc(M.passageOf[gq.id])+"</p>"
+          +questionHtml(gq,M.answers[gq.id]||null,false,{noPassage:true,compact:true})
+          +"</article>").join("")
+      +"</div></section>";
+  }else{
+    h+='<div id="qbox">'+questionHtml(q,M.answers[q.id]||null,false)+"</div>";
+  }
   h+='<div class="nav"><button class="pill" id="prev" '+(M.i===0?"disabled":"")+'>← Trước</button><span class="sp"></span>'
     +'<button class="primary" id="next" '+(M.i>=M.ids.length-1?"disabled":"")+">Câu tiếp →</button></div>";
   h+='<button class="cta" id="submit">Nộp bài ('+answered+"/"+M.ids.length+" câu đã làm)</button>";
   h+="</div></div>";
-  app.innerHTML=h; window.scrollTo(0,0);
-  app.querySelectorAll(".opt").forEach(btn=>btn.onclick=()=>{M.answers[q.id]=btn.dataset.letter;mockRun()});
-  document.getElementById("prev").onclick=()=>{M.i--;mockRun()};
-  document.getElementById("next").onclick=()=>{M.i++;mockRun()};
-  app.querySelectorAll(".qgrid button").forEach(btn=>btn.onclick=()=>{M.i=Number(btn.dataset.i);mockRun()});
+  app.innerHTML=h;
+  if(M.scrollToId){const targetId=M.scrollToId;M.scrollToId=null;window.setTimeout(()=>scrollToQuestion(targetId),30)}
+  else window.scrollTo(0,0);
+  app.querySelectorAll(".opt").forEach(btn=>btn.onclick=()=>{
+    const gq=BY[btn.dataset.qid]||q;
+    M.answers[gq.id]=btn.dataset.letter;
+    M.i=Math.max(0,M.ids.indexOf(gq.id));
+    M.scrollToId=gq.id;
+    mockRun();
+  });
+  document.getElementById("prev").onclick=()=>{M.i--;M.scrollToId=M.ids[M.i];mockRun()};
+  document.getElementById("next").onclick=()=>{M.i++;M.scrollToId=M.ids[M.i];mockRun()};
+  app.querySelectorAll(".qgrid button").forEach(btn=>btn.onclick=()=>{M.i=Number(btn.dataset.i);M.scrollToId=M.ids[M.i];mockRun()});
   document.getElementById("submit").onclick=()=>{
-    const left=M.ids.length-Object.keys(M.answers).length;
-    if(left>0&&!M.autoSubmit&&!confirm("Còn "+left+" câu chưa làm sẽ tính là sai. Nộp bài luôn nhé?"))return;
+    const answeredNow=Object.keys(M.answers).length;
+    const left=M.ids.length-answeredNow;
+    const doSubmit=()=>{
     clearInterval(M.timer);
     M.dur=Math.floor((Date.now()-M.start)/1000);
     M.correct=0;
@@ -627,6 +847,17 @@ function mockRun(){
     });
     M.selectedWrongId=(M.results.find(r=>!r.ok)||{}).q?.id||null;
     mockResultView();
+    };
+    if(M.autoSubmit){doSubmit();return}
+    showConfirm({
+      title:"Nộp bài luôn nhé?",
+      message:"Đã làm "+answeredNow+"/"+M.ids.length+" câu."
+        +(left>0?" Còn "+left+" câu chưa làm sẽ tính là sai.":" Đã làm đủ tất cả các câu.")
+        +" Nộp xong sẽ chấm điểm và hiện bảng tổng hợp tất cả câu sai của bài thi.",
+      confirmText:"Nộp và chấm điểm",
+      cancelText:"Làm tiếp",
+      onConfirm:doSubmit
+    });
   };
 }
 function mockPartOf(q){
@@ -642,13 +873,31 @@ function mockPartOf(q){
 }
 function mockWrongDetailHtml(r){
   const q=r.q, ex=EX[q.id], part=mockPartOf(q);
-  return '<p class="small partline"><b>Câu '+(r.idx+1)+"/"+M.ids.length+" · "+esc(part.label)+" · "+esc(refText(q))+"</b></p>"
+  let h='<p class="small partline"><b>Câu '+(r.idx+1)+"/"+M.ids.length+" · "+esc(part.label)+" · "+esc(refText(q))+"</b></p>"
     +'<p class="small" style="margin:4px 0 0">'
     +(r.chosen?'Đã chọn sai: <span class="chosenwrong">'+r.chosen+". "+esc(q.options[L.indexOf(r.chosen)])+"</span>"
                :'Bỏ trống (không chọn đáp án)')
     +(ex?' · Đáp án đúng: <span class="correctans">'+ex.correct+". "+esc(q.options[L.indexOf(ex.correct)])+"</span>":"")
-    +"</p>"
-    +questionHtml(q,r.chosen,true)+explHtml(q,r.chosen);
+    +"</p>";
+  const groupResults=(M.passageOf&&M.passageOf[q.id]&&M.results)
+    ? M.results.filter(x=>M.passageOf[x.q.id]===M.passageOf[q.id])
+    : null;
+  if(groupResults&&groupResults.length>1){
+    h+='<p class="small" style="margin:12px 0 0">Đoạn văn này gồm '+groupResults.length+" câu trong bài thi. Toàn bộ câu hỏi của đoạn hiện cùng đoạn văn dưới đây, câu đang chọn được viền vàng.</p>"
+      +passageBoxHtml(q,ex?ex.keyText:"")
+      +'<div class="passage-questions">'
+      +groupResults.map(x=>'<article class="passq'+(x.q.id===q.id?" cur":"")+'" id="pq-'+x.q.id+'">'
+          +'<p class="mono small" style="margin:0 0 4px">Câu '+(x.idx+1)+"/"+M.ids.length+" · "+esc(M.passageOf[x.q.id])
+          +(x.ok?' · <span class="correctans">Đúng</span>':(x.chosen?' · <span class="chosenwrong">Đã chọn sai: '+x.chosen+"</span>":' · Bỏ trống'))
+          +"</p>"
+          +questionHtml(x.q,x.chosen,true,{noPassage:true,compact:true})
+          +explHtml(x.q,x.chosen)
+          +"</article>").join("")
+      +"</div>";
+  }else{
+    h+=questionHtml(q,r.chosen,true)+explHtml(q,r.chosen);
+  }
+  return h;
 }
 window.mockResultView=function(){
   if(!M||!M.results){home();return}
@@ -723,9 +972,19 @@ window.mockResultView=function(){
   });
   const render=onlyWrong=>{
     const shown=results.filter(r=>!onlyWrong||!r.ok);
-    document.getElementById("review").innerHTML=shown.length?shown.map(r=>
-      '<article style="border-bottom:1px solid var(--border);padding:20px 0">'+questionHtml(r.q,r.chosen,true)+explHtml(r.q,r.chosen)+"</article>"
-    ).join(""):'<p style="text-align:center;font-weight:700;color:var(--good)">Không sai câu nào. Rất tốt!</p>';
+    let lastPassageKey=null;
+    document.getElementById("review").innerHTML=shown.length?shown.map(r=>{
+      const pkey=(M.passageOf&&M.passageOf[r.q.id])?M.passageOf[r.q.id]+"|"+r.q.section+"|"+passageNumOf(r.q):null;
+      let head="";
+      if(pkey&&pkey!==lastPassageKey){
+        head='<div class="small" style="margin-top:20px"><b>'+esc(M.passageOf[r.q.id])+"</b> · Type 1_"+r.q.section+" · Đoạn "+passageNumOf(r.q)+"</div>"
+          +passageBoxHtml(r.q,"");
+      }
+      lastPassageKey=pkey;
+      return head+'<article style="border-bottom:1px solid var(--border);padding:20px 0">'
+        +questionHtml(r.q,r.chosen,true,pkey?{noPassage:true,compact:true}:undefined)
+        +explHtml(r.q,r.chosen)+"</article>";
+    }).join(""):'<p style="text-align:center;font-weight:700;color:var(--good)">Không sai câu nào. Rất tốt!</p>';
   };
   document.getElementById("onlyWrong").onclick=()=>render(true);
   document.getElementById("allQ").onclick=()=>render(false);
