@@ -182,7 +182,10 @@ input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:
 .btn-cancel{border:1px solid var(--border);background:var(--surface);color:var(--text)}
 .btn-confirm{border:0;background:var(--amber);color:#fff}
 .btn-confirm.danger{background:var(--bad)}
-.passage-block{margin-top:12px}
+.passage-block{margin-top:12px;border:2px solid var(--accent);border-radius:var(--radius);background:var(--surface);padding:12px}
+.passage-head{background:var(--accent);color:var(--on-accent);border-radius:10px;padding:10px 12px;font-weight:700}
+.picksep{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.picksep::before,.picksep::after{content:"";flex:1;height:1px;background:var(--border)}
 .answer-panel{margin-top:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
 .answer-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 16px;border-bottom:1px solid var(--border)}
 .answer-head b{font-size:16px;font-weight:800}
@@ -236,8 +239,9 @@ function passageNumOf(q){
   return m?Number(m[1]):0;
 }
 function passageDispNum(q){
+  // Type 5_3 dãy Para 1-38 trong PDF (id p101-p138) -> đoạn 57-94 liên tục.
   const pn=passageNumOf(q);
-  return pn>100?("Para "+(pn-100)):String(pn);
+  return String(MOD===5&&q.section===3&&pn>100?pn-44:pn);
 }
 function setModule(m){
   MOD=m;
@@ -396,7 +400,7 @@ function passageGroupOf(q){
 }
 function passageTitleOf(q){
   const pn=passageNumOf(q);
-  const t=pn&&TITLES[q.section]?TITLES[q.section][pn]:"";
+  const t=pn&&TITLES[q.section]?TITLES[q.section][passageDispNum(q)]:"";
   return pn?("Đoạn văn "+passageDispNum(q)+(t?": "+t:"")):"Đoạn văn";
 }
 function groupPassageText(group){
@@ -425,7 +429,7 @@ function passageBlockHtml(currentQ,chosenOf,showExplOf){
   const group=passageGroupOf(currentQ);
   const curEx=EX[currentQ.id];
   let h='<section class="passage-block" aria-label="Đoạn văn và toàn bộ '+group.length+' câu hỏi của đoạn">';
-  h+='<div class="small"><span class="mono"><b>Type '+MOD+'_'+currentQ.section+"</b></span> · Đoạn "+passageDispNum(currentQ)+" · "+group.length+" câu"
+  h+='<div class="passage-head"><span class="mono"><b>Type '+MOD+'_'+currentQ.section+"</b></span> · Đoạn văn "+passageDispNum(currentQ)+" · "+group.length+" câu"
     +passageBadge(currentQ)
     +'<span style="display:block;margin-top:4px">Nội dung đoạn văn ở bảng trên, toàn bộ câu hỏi + phương án trả lời ở bảng riêng ngay dưới; hai bảng kéo trượt độc lập, không cuộn theo nhau. Chọn đáp án ngay tại từng câu để chấm đúng/sai và xem diễn giải; bấm ô số ở bảng chọn câu để cuộn tới đúng câu trong bảng trả lời.</span></div>';
   h+=passageBoxHtml(currentQ,showExplOf(currentQ)&&curEx?curEx.keyText:"");
@@ -499,10 +503,10 @@ window.home=function(){
   h+='<section class="card" style="margin-top:28px"><p class="small" style="margin:0">Bank nạp được <b>'+QS.length+" câu</b> "
     +(MOD===1
       ?"từ file Docwise Type 1 (5 phần Type 1_1–1_5, đã áp dụng trang Summary of Changes). Câu 374 Type 1_1 in thiếu nhãn A/B/C trong PDF đã được khôi phục theo đúng thứ tự phương án bản in. Năm đoạn 46, 54, 55, 58, 64 của Type 1_4 thật chỉ có 2 câu như PDF gốc."
-      :"từ file DW type 5.PDF (315 trang, 5 phần Type 5_1–5_5; Type 5_5 là MC chuyên ngành). 3 câu in thiếu phương án trong PDF gốc không nạp được: Type 5_2 câu 150 và 195, Type 5_3 Para 27 câu 141. Ba câu bank in 4 phương án A/B/C/D giữ nguyên đủ 4 phương án.")
+      :"từ file DW type 5.PDF (315 trang, 5 phần Type 5_1–5_5; Type 5_5 là MC chuyên ngành). 3 câu in thiếu phương án trong PDF gốc không nạp được: Type 5_2 câu 150 và 195, Type 5_3 đoạn 83 một câu. Ba câu bank in 4 phương án A/B/C/D giữ nguyên đủ 4 phương án.")
     +"<br>Số câu từng phần: "+SECTIONS.map(([sec,code])=>code+": "+QS.filter(q=>q.section===sec).length).join(" · ")+" = "+QS.length+" câu. Số ref theo đúng số in trong PDF"
     +(MOD===1?" (Type 1_1 bắt đầu từ Câu 0, Type 1_2 nhảy 297 → 305 như bản in; đoạn văn: số đoạn.số câu in trong PDF)."
-             :"; đoạn văn Type 5_3 gồm Paragraph 1–56 và Para 1–38 (ref Para1.8…), Type 5_4 gồm Paragraph 1–54.")
+             :"; đoạn văn đánh số liên tục, phân biệt rạch ròi từng đoạn: Type 5_3 có 94 đoạn (1–94), Type 5_4 có 54 đoạn (1–54), ref dạng số đoạn.số câu, ví dụ 57.1, 83.4.")
     +" Đáp án đúng lấy theo phần tô vàng trong PDF gốc ("+highlighted+" câu"
     +(MOD===1?", gồm dấu X ở câu TRUE/FALSE/NOT GIVEN, đã đối chiếu trang Summary of Changes":"")
     +"); "+inferred+" câu tô vàng không rõ thì đáp án do Muse suy ra và ghi rõ ngay dưới câu đó. Tiến độ học Type "+MOD+" lưu ngay trên trình duyệt này, tách riêng với module còn lại.</p></section>";
@@ -643,10 +647,15 @@ function pickerHtml(){
     +'<div class="pickscroll" id="pickScroll"><div class="pickgrid" id="pickGrid">';
   h+=P.ids.map((id,i)=>{
     const s=st(id);
+    const q0=BY[id], rf0=refOf(q0);
+    const pkey=rf0.includes(".")?q0.section+"|"+rf0.split(".")[0]:null;
+    const pq=i>0?BY[P.ids[i-1]]:null, prf=pq?refOf(pq):"";
+    const ppkey=pq&&prf.includes(".")?pq.section+"|"+prf.split(".")[0]:null;
+    const sep=(pkey&&pkey!==ppkey)?'<div class="picksep" aria-hidden="true">Đoạn văn '+rf0.split(".")[0]+" · Type "+MOD+"_"+q0.section+(passageSize(q0)?" · "+passageSize(q0)+" câu":"")+"</div>":"";
     const cls=i===P.i?"cur":s.last==="correct"?"ok":s.last==="wrong"?"no":"";
     const status=s.last==="correct"?"đã đúng":s.last==="wrong"?"đang sai":"chưa làm";
     const rf=refOf(BY[id]);
-    return '<button type="button" data-i="'+i+'" class="'+cls+passCellClass(rf)+'" aria-label="Tới '+refText(BY[id])+", "+status+(s.flag?", câu khó":"")+(i===P.i?", đang làm":"")+'"'
+    return sep+'<button type="button" data-i="'+i+'" class="'+cls+passCellClass(rf)+'" aria-label="Tới '+refText(BY[id])+", "+status+(s.flag?", câu khó":"")+(i===P.i?", đang làm":"")+'"'
       +(i===P.i?' aria-current="true"':"")+">"+markedNumHtml(BY[id],rf)+(s.flag?'<span class="fdot"></span>':"")+"</button>";
   }).join("");
   h+='</div></div><p class="small note">Ô số là số ref đứng đầu câu hỏi. Số màu cam là câu thuộc đoạn đúng 5 hoặc 10 câu; nền ô vẫn là màu trạng thái. Bấm vào ô để nhảy thẳng tới câu đó.</p></div></aside>';
@@ -857,7 +866,7 @@ function mockRun(){
   h+='<div class="layout"><nav class="qnav" aria-label="Danh sách câu trong bài thi"><b class="qnav-title">Bảng chọn câu</b>'
     +'<span class="small" style="display:block">Tổng '+M.ids.length+" câu · đã làm "+answered+"</span>"
     +'<span class="small" style="display:block;margin-top:4px">Số màu cam: đoạn đúng 5 hoặc 10 câu</span>'
-    +'<div class="qgrid">'+M.ids.map((id,i)=>{const rf=refOf(BY[id]);return '<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+passCellClass(rf)+'" aria-label="Tới câu '+(i+1)+" trong đề, "+refText(BY[id])+(M.answers[id]?", đã trả lời":", chưa trả lời")+'">'+markedNumHtml(BY[id],rf)+"</button>"}).join("")+"</div></nav>"
+    +'<div class="qgrid">'+M.ids.map((id,i)=>{const rf=refOf(BY[id]);const q0=BY[id];const pk=rf.includes(".")?q0.section+"|"+rf.split(".")[0]:null;const pq=i>0?BY[M.ids[i-1]]:null;const prf=pq?refOf(pq):"";const ppk=pq&&prf.includes(".")?pq.section+"|"+prf.split(".")[0]:null;const sep=(pk&&pk!==ppk)?'<div class="picksep" aria-hidden="true">Đoạn văn '+rf.split(".")[0]+" · Type "+MOD+"_"+q0.section+" · "+passageSize(q0)+" câu</div>":"";return sep+'<button data-i="'+i+'" class="'+(i===M.i?"cur":M.answers[id]?"done":"")+passCellClass(rf)+'" aria-label="Tới câu '+(i+1)+" trong đề, "+refText(BY[id])+(M.answers[id]?", đã trả lời":", chưa trả lời")+'">'+markedNumHtml(BY[id],rf)+"</button>"}).join("")+"</div></nav>"
     +'<div class="maincol">';
   h+='<p class="mono small" style="margin-top:0">Câu '+(M.i+1)+"/"+M.ids.length
     +(M.passageOf&&M.passageOf[q.id]?' · <span class="marked-text">'+M.passageOf[q.id]+"</span>":"")+"</p>";
@@ -867,7 +876,7 @@ function mockRun(){
   if(mockPassageIds&&mockPassageIds.length>1){
     const group=mockPassageIds.map(id=>BY[id]);
     h+='<section class="passage-block" aria-label="Đoạn văn thi thử và toàn bộ '+group.length+' câu hỏi của đoạn">'
-      +'<div class="small"><b>'+esc(M.passageOf[q.id])+"</b> · Type "+MOD+"_"+q.section+" · Đoạn "+passageDispNum(q)
+      +'<div class="passage-head"><b>'+esc(M.passageOf[q.id])+"</b> · Type "+MOD+"_"+q.section+" · Đoạn văn "+passageDispNum(q)
       +'<span style="display:block;margin-top:4px">Nội dung đoạn văn ở bảng trên, toàn bộ câu hỏi + phương án trả lời ở bảng riêng ngay dưới; hai bảng kéo trượt độc lập. Chọn đáp án ngay tại từng câu; nộp bài mới chấm điểm.</span></div>'
       +passageBoxHtml(q,"")
       +answerPanelHtml(group.length,group.map(gq=>'<article class="passq'+(gq.id===q.id?" cur":"")+'" id="pq-'+gq.id+'" data-qid="'+gq.id+'" aria-label="Câu '+(M.ids.indexOf(gq.id)+1)+' trong đề, '+esc(refText(gq))+'">'
@@ -1066,9 +1075,6 @@ window.mockResultView=function(){
 home();
 
 
-
-})(DATA);
-}catch(e){document.body.innerHTML='<p style="padding:24px;font-family:sans-serif">Không tải được dữ liệu câu hỏi. Hãy tải lại trang.</p>';}})();
 </script>
 </body>
 </html>
