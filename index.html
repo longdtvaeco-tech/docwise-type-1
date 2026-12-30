@@ -204,7 +204,7 @@ input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:
 </style>
 </head>
 <body>
-<div class="wrap" id="app"></div>
+<div class="wrap" id="app"><p style="padding:48px 16px;text-align:center;font-weight:700">Đang tải dữ liệu…</p></div>
 <script src="d01.js"></script>
 <script src="d02.js"></script>
 <script src="d03.js"></script>
@@ -222,6 +222,8 @@ input[type=search]{flex:1;min-width:0;border:1px solid var(--border);background:
 <script src="d15.js"></script>
 <script>
 (async()=>{try{
+if(!window.__D)throw new Error('Thiếu file dữ liệu d01.js–d15.js.');
+if(typeof DecompressionStream==='undefined')throw new Error('Trình duyệt quá cũ, không giải nén được dữ liệu. Hãy cập nhật trình duyệt rồi tải lại trang.');
 const bin=atob(window.__D);const bytes=new Uint8Array(bin.length);
 for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
 const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -1073,8 +1075,12 @@ window.mockResultView=function(){
   render(true);
 };
 home();
-
-
+})(DATA);
+}catch(e){
+const app=document.getElementById('app');
+app.innerHTML='<div style="padding:48px 16px;text-align:center">'+'<p style="font-weight:800;font-size:18px">Không tải được dữ liệu câu hỏi</p>'+'<p id="loadErr" style="color:var(--dim)"></p>'+'<button onclick="location.reload()" style="padding:12px 24px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:700;cursor:pointer">Tải lại trang</button></div>';
+document.getElementById('loadErr').textContent='Chi tiết lỗi: '+((e&&e.message)||e)+'. Nếu tải lại vẫn lỗi, hãy xóa bộ nhớ đệm của trang rồi mở lại.';
+}})();
 </script>
 </body>
 </html>
